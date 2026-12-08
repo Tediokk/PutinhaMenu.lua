@@ -666,7 +666,7 @@ do
   local Players = game:GetService("Players")
   local UIS = game:GetService("UserInputService")
   local RunService = game:GetService("RunService")
-  P.FloatMovable = false
+  P.FloatMovable, P.FloatPos, P.FloatBtns = false, {}, {}
   local function isPress(i)
     local t = i.UserInputType
     return t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1
@@ -686,7 +686,8 @@ do
     pcall(function() P.TrackGui(gui) end)
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.fromOffset(84, 48)
-    btn.Position = opts.pos
+    local sp = P.FloatPos[opts.name]
+    btn.Position = sp and UDim2.fromScale(sp[1], sp[2]) or opts.pos
     btn.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
     btn.BackgroundTransparency = 0.1
     btn.BorderSizePixel = 0
@@ -794,12 +795,20 @@ do
       if not same(input) then return end
       local wasMoved = moved
       active = nil
+      if wasMoved then
+        local c = workspace.CurrentCamera
+        local vp, a = c and c.ViewportSize or Vector2.new(1920, 1080), btn.AbsolutePosition
+        P.FloatPos[opts.name] = { a.X / vp.X, a.Y / vp.Y }
+      end
       if P.FloatMovable and not wasMoved then fire() end
     end)
     conns[#conns + 1] = UIS.WindowFocusReleased:Connect(function() active = nil end)
 
     function self.setVisible(v) gui.Enabled = v and true or false end
+    function self.setPos(x, y) btn.Position = UDim2.fromScale(x, y) end
+    P.FloatBtns[opts.name] = self
     function self.destroy()
+      P.FloatBtns[opts.name] = nil
       for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
       conns = {}
       gui:Destroy()
@@ -3436,6 +3445,14 @@ do
       return v152
     end
     local function f35(p110)
+      local P = _G.PUTINHA
+      for n, v in pairs(type(p110.floatpos) == "table" and P and P.FloatPos and p110.floatpos or {}) do
+        if type(v) == "table" and tonumber(v[1]) and tonumber(v[2]) then
+          local x, y = math.clamp(tonumber(v[1]), 0, 1), math.clamp(tonumber(v[2]), 0, 1)
+          P.FloatPos[n] = { x, y }
+          if P.FloatBtns[n] then P.FloatBtns[n].setPos(x, y) end
+        end
+      end
       for key5, value28 in pairs(p110.toggles or {}) do
         local Toggles = v30.Toggles[key5]
         if Toggles then
@@ -3455,7 +3472,7 @@ do
         return false
       else
         f33(f32_2)
-        local v156, v157 = pcall(httpService.JSONEncode, httpService, f34())
+        local v156, v157 = pcall(httpService.JSONEncode, httpService, v30.SaveData())
         if not v156 then
           return false
         end
@@ -3475,7 +3492,7 @@ do
           if not v161 or type(v162) ~= "table" then
             return false
           end
-          f35(v162)
+          f35(v30.ManualFilter(v162))
           return true
         end
       end
@@ -3522,13 +3539,27 @@ do
       f35(v30.AutoFilter(data))
       return true
     end
-    v30.AutosaveSkip = {}
+    v30.AutosaveSkip, v30.AutosaveOnly = {}, {}
     function v30.AutoFilter(p)
-      local skip = v30.AutosaveSkip or {}
-      local out = { toggles = {}, options = {} }
-      for k, v in pairs(p.toggles or {}) do if not skip[k] then out.toggles[k] = v end end
-      for k, v in pairs(p.options or {}) do if not skip[k] then out.options[k] = v end end
+      local on, out = v30.AutosaveOnly, { toggles = {}, options = {} }
+      for k, v in pairs(p.toggles or {}) do if on[k] then out.toggles[k] = v end end
+      for k, v in pairs(p.options or {}) do if on[k] then out.options[k] = v end end
       return out
+    end
+    function v30.IsManual(k)
+      return not (v30.AutosaveOnly[k] or v30.AutosaveSkip[k] or k == "ConfigName" or k == "ConfigList")
+    end
+    function v30.ManualFilter(p)
+      local out = { toggles = {}, options = {}, floatpos = p.floatpos }
+      for _, sec in ipairs({ "toggles", "options" }) do
+        for k, v in pairs(p[sec] or {}) do if v30.IsManual(k) then out[sec][k] = v end end
+      end
+      return out
+    end
+    function v30.SaveData()
+      local d = v30.ManualFilter(f34())
+      d.floatpos = _G.PUTINHA and _G.PUTINHA.FloatPos
+      return d
     end
     function v30.AutoSame(a, b)
       if a == b then return true end
@@ -3553,19 +3584,9 @@ do
       local last
       local ok0, enc0 = pcall(httpService.JSONEncode, httpService, persist)
       if ok0 then last = enc0 end
-      local resync = false
       local function step()
         if v30.Unloaded then return end
-        if v30.HubIsOn() then
-          resync = true
-          return
-        end
         local cur = v30.AutoFilter(f34())
-        if resync then
-          seen = cur
-          resync = false
-          return
-        end
         for _, sec in ipairs({ "toggles", "options" }) do
           for k, v in pairs(cur[sec]) do
             if not v30.AutoSame(v, seen[sec][k]) then persist[sec][k] = v end
@@ -3582,7 +3603,7 @@ do
       v30.AutosaveStep = step
       task.spawn(function()
         while not v30.Unloaded do
-          task.wait(3)
+          task.wait(1)
           if v30.Unloaded then break end
           pcall(step)
         end
@@ -3596,6 +3617,10 @@ do
         AddRightGroupbox:AddLabel("This executor has no file API, configs are off", true)
         return AddRightGroupbox
       else
+        local function setAuto(n)
+          pcall(f32_6.write, v35 .. "/autoload.txt", n)
+          addLabel:SetText("Autoload: " .. n)
+        end
         addInput = AddRightGroupbox:AddInput("ConfigName", {
           Default = "",
           Text = "Config name",
@@ -3610,8 +3635,11 @@ do
           Text = "Create",
           Func = function()
             if v30:SaveConfig(addInput.Value) then
+              setAuto(addInput.Value)
               addDropdown:SetValues(v30:ListConfigs())
               v30:Notify("Saved config " .. addInput.Value)
+            else
+              v30:Notify("Digite um nome para a config")
             end
           end,
         })
@@ -3627,6 +3655,7 @@ do
           Text = "Overwrite",
           Func = function()
             if addDropdown.Value and v30:SaveConfig(addDropdown.Value) then
+              setAuto(addDropdown.Value)
               v30:Notify("Overwrote config " .. addDropdown.Value)
             end
           end,
@@ -8915,6 +8944,12 @@ do
   -- Para registrar uma nova atualizacao: adicione uma entrada NO TOPO desta lista.
   -- Tipos: "+" adicionado, "~" corrigido, "-" removido, "*" alterado.
   local CHANGELOG = {
+    { v = "v1.5", date = "08/12/2026", title = "Saves e Putinha Effects", items = {
+      { "*", "Putinha Effects: efeitos, balls, jerseys e cards ordenados do mais raro ao menos raro." },
+      { "-", "Putinha Effects: removidos selo de winstreak na tela e ver efeitos de outros jogadores." },
+      { "~", "Save automatico agora guarda so as funcoes visuais; save manual guarda o resto." },
+      { "~", "Salvar uma config ja define como autoload e guarda a posicao dos botoes flutuantes." },
+    } },
     { v = "v1.4", date = "07/12/2026", title = "Correcoes e Change Logs", items = {
       { "~", "Putinha Effects: corrigido o deslocamento das abas (risquinho entrava no layout e empurrava tudo pra direita)." },
       { "-", "Tag risk removida do Auto Counter." },
@@ -10002,7 +10037,21 @@ v546.Hub = {
   local function norm(x)
     return (tostring(x):lower():gsub("scoreeffect", ""):gsub("playercard", ""):gsub("jersey", ""):gsub("ball", ""):gsub("[^%w]", ""))
   end
-  local function lst(k) return v546.FullLists[KEYS[k].list] or {} end
+  local RORD, sorted = { S = 1, G = 2, L = 3, E = 4, R = 5, C = 6 }, {}
+  local function lst(k)
+    local l, c = v546.FullLists[KEYS[k].list] or {}, sorted[k]
+    if not c or c.src ~= l or c.n ~= #l then
+      local t, R = table.clone(l), H.RAR or {}
+      table.sort(t, function(a, b)
+        local x, y = RORD[R[a]] or 9, RORD[R[b]] or 9
+        if x ~= y then return x < y end
+        return a < b
+      end)
+      c = { src = l, n = #l, list = t }
+      sorted[k] = c
+    end
+    return c.list
+  end
   function H.pick(pk)
     if not H.on then return nil end
     local k
@@ -10772,13 +10821,11 @@ v546.Hub = {
     field("Barra de XP (0-100)", "xp", "ex: 75")
     field("Winstreak", "streak", "ex: 25")
     switch("Winstreak na nametag", "winstreak", function() H.pushStats(true) end)
-    switch("Selo de winstreak na tela", "winbadge", function(v) H.winBadge(v) end)
     header("Miscellaneous")
     switch("Boost FPS", "fps", function(v)
       pcall(function() settings().Rendering.QualityLevel = v and Enum.QualityLevel.Level01 or Enum.QualityLevel.Automatic end)
       pcall(function() game:GetService("Lighting").GlobalShadows = not v end)
     end)
-    switch("Ver efeitos de outros jogadores", "others", function(v) pcall(function() toggles.share_see:SetValue(v) end) end)
     switch("RGB animado", "rgbon", function(v) H.rgbOn = v; if v then H.fixedHue = nil end end, true)
     H.rgbOn = H.misc.rgbon ~= false
     header("Controles")
@@ -10957,19 +11004,6 @@ v546.Hub = {
     if H.uiscale then H.uiscale.Scale = H.scale end
     if H.setSizeSlider and not fromSlider then pcall(H.setSizeSlider, H.scale) end
   end
-  function H.winBadge(on)
-    if not H.gui then return end
-    if H.badge then H.badge:Destroy(); H.badge = nil end
-    if not on then return end
-    local b = mk("Frame", { Size = UDim2.fromOffset(138, 26), Position = UDim2.new(0.5, -69, 0, 8), BackgroundColor3 = PANEL, BorderSizePixel = 0 }, H.gui)
-    corner(b, 8)
-    local s = mk("UIStroke", { Thickness = 1.5 }, b); H.rgb(s, "Color", 0, 0.7, 1)
-    local bav = mk("ImageLabel", { Size = UDim2.fromOffset(20, 20), Position = UDim2.fromOffset(4, 3), BackgroundTransparency = 1, Image = _G.PUTINHA.image or "", ThemeImage = true, ScaleType = Enum.ScaleType.Crop }, b)
-    corner(bav, 10)
-    H.badgeLbl = mk("TextLabel", { Size = UDim2.new(1, -26, 1, 0), Position = UDim2.fromOffset(26, 0), BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextSize = 12, TextColor3 = TEXT, Text = "Winstreak: " .. ((H.stats.streak ~= "" and H.stats.streak) or "0") }, b)
-    H.draggable(b, b)
-    H.badge = b
-  end
   function H.applyName()
     if H.pvName then H.pvName.Text = tostring(H.vn.name) end
     if H.pvTitle then H.pvTitle.Text = tostring(H.vn.title) end
@@ -11128,7 +11162,6 @@ v546.Hub = {
     for _, e in ipairs(H.hud or {}) do H.applyHudEntry(e) end
     H.hookNametag()
     H.applyNametag()
-    if H.badgeLbl then H.badgeLbl.Text = "Winstreak: " .. ((H.stats.streak ~= "" and H.stats.streak) or "0") end
   end
   function H.start()
     H.build()
@@ -11918,8 +11951,11 @@ do
 end
 do
   do local L = _G.PUTINHA.Loader; if L then pcall(L.step, 5, "Finalizando menu...") end end
-  for _, k in ipairs({ "ballmarker", "fav_effects", "fav_random_effects", "fav_cards", "fav_random_cards", "effectselect", "effectselectsearch", "scoreeffect", "randomeffect", "protect", "tshanimation", "hidarianimation", "kazanabluejump", "kazanawhitejump", "share_send", "share_see", "cardselect", "cardselectsearch", "playercard", "randomcard", "titleunlock", "ballskinselect", "ballskinselectsearch", "autoapplyball", "randomball", "jerseyselect", "jerseyselectsearch", "autoapplyjersey", "hubvisual", "hubsize", "item_arrow" }) do
+  for _, k in ipairs({ "share_send", "share_see", "ballmarker", "fav_effects", "fav_random_effects", "fav_cards", "fav_random_cards", "effectselect", "effectselectsearch", "scoreeffect", "randomeffect", "protect", "tshanimation", "hidarianimation", "kazanabluejump", "kazanawhitejump", "share_send", "share_see", "cardselect", "cardselectsearch", "playercard", "randomcard", "titleunlock", "ballskinselect", "ballskinselectsearch", "autoapplyball", "randomball", "jerseyselect", "jerseyselectsearch", "autoapplyjersey", "hubvisual", "hubsize", "item_arrow" }) do
     v174.AutosaveSkip[k] = true
+  end
+  for _, k in ipairs({ "characterlines", "linethickness", "linecolor", "hubvisual", "hubsize", "customprotect", "customprotectname", "customprotecttitle", "abilityesp", "abilityesp_barwidth", "abilityesp_barheight", "abilityesp_namesize", "PutinhaTheme", "PutinhaTransparency", "NotificationSide", "DPIDropdown", "UICornerSlider", "KeybindMenuOpen", "MenuKeybind" }) do
+    v174.AutosaveOnly[k] = true
   end
   v174:SetConfigFolder("PutinhaMenu")
   v174:BuildConfigSection(v545["UI Settings"])
