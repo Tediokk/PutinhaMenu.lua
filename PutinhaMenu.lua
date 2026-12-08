@@ -8946,12 +8946,10 @@ do
   local CHANGELOG = {
     { v = "v1.6", date = "08/12/2026", title = "Novo Putinha Effects", items = {
       { "*", "Putinha Effects: interface nova, refeita do zero." },
-      { "*", "Putinha Effects: novas funcoes Sem Screen Shake e Block Effect Gravity." },
-      { "-", "Menu principal: removidos Score Effect, Player Card, Ball Changer, Jersey Changer, Painel Rapido, Random Favorites e Custom Protect (agora so no Putinha Effects)." },
+      { "*", "Putinha Effects: novas funcoes Sem Screen Shake e Anti Pull Effects." },
     } },
     { v = "v1.5", date = "08/12/2026", title = "Saves e Putinha Effects", items = {
       { "*", "Putinha Effects: efeitos, balls, jerseys e cards ordenados do mais raro ao menos raro." },
-      { "-", "Putinha Effects: removidos selo de winstreak na tela e ver efeitos de outros jogadores." },
       { "~", "Save automatico agora guarda so as funcoes visuais; save manual guarda o resto." },
       { "~", "Salvar uma config ja define como autoload e guarda a posicao dos botoes flutuantes." },
     } },
@@ -10897,7 +10895,9 @@ v546.Hub = {
     cur = extra
     header("Extras")
     switch("Sem Screen Shake", "noshake", function(v) H.setNoShake(v) end, false, "Remove o tremor de tela do jogo.")
-    switch("Block Effect Gravity", "nograv", function(v) H.setNoGrav(v) end, false, "Prevents visual effects from changing the world gravity.")
+    -- Compatibilidade com configuracoes antigas que usavam a chave "nograv".
+    if H.misc.antipull == nil and H.misc.nograv ~= nil then H.misc.antipull = H.misc.nograv end
+    switch("Anti Pull Effects", "antipull", function(v) H.setAntiPullEffects(v) end, false, "Blocks character-attached gravity and pull forces from effects while preserving normal world gravity.")
     note("Ficam salvos e voltam sozinhos quando o hub liga.")
     cur = cfg
     local token, lastTab = 0, nil
@@ -11219,7 +11219,7 @@ v546.Hub = {
     end)
     capGrav()
     if H.misc.noshake then H.setNoShake(true) end
-    if H.misc.nograv then H.setNoGrav(true) end
+    if H.misc.antipull or H.misc.nograv then H.setAntiPullEffects(true) end
   end
   local shakeOff, shakePatched = {}, {}
   local function noShakeOff()
@@ -11273,18 +11273,111 @@ v546.Hub = {
     end)
   end
   local function capGrav()
-    if type(H.baseGrav) == "number" and H.baseGrav > 0 then return end
+    if type(H.baseWorldGravity) == "number" and H.baseWorldGravity > 0 then return end
     local ok, g = pcall(function() return workspace.Gravity end)
-    H.baseGrav = (ok and type(g) == "number" and g >= 100 and g <= 400) and g or 196.2
+    H.baseWorldGravity = (ok and type(g) == "number" and g >= 100 and g <= 400) and g or 196.2
   end
-  function H.setNoGrav(on)
-    H.noGrav = on
-    if H.gravConn then H.gravConn:Disconnect(); H.gravConn = nil end
+
+  -- Neutraliza qualquer atuador de forca translacional anexado ao personagem.
+  -- Nao depende do nome do efeito: tambem cobre objetos com nomes genericos.
+  -- A gravidade global permanece no valor original e a fisica normal do Humanoid
+  -- (andar/pular) nao e alterada diretamente.
+  local TRANSLATIONAL_CONSTRAINTS = {
+    VectorForce = true, LinearVelocity = true, LineForce = true,
+    AlignPosition = true, RopeConstraint = true, SpringConstraint = true,
+    RodConstraint = true, BallSocketConstraint = true,
+    PrismaticConstraint = true, CylindricalConstraint = true,
+  }
+  local function isEffectForce(obj, character)
+    if not character then return false end
+    local class = obj.ClassName
+    local isMover = TRANSLATIONAL_CONSTRAINTS[class] or class == "BodyVelocity"
+      or class == "BodyForce" or class == "BodyPosition" or class == "BodyThrust"
+      or class == "RocketPropulsion"
+    if not isMover then return false end
+    if obj:IsDescendantOf(character) then return true end
+    -- Alguns efeitos guardam a constraint fora do Character, mas conectam
+    -- Attachment0/Attachment1 diretamente a uma parte do personagem.
+    local a0, a1
+    pcall(function() a0 = obj.Attachment0 end)
+    pcall(function() a1 = obj.Attachment1 end)
+    return (a0 and a0:IsDescendantOf(character)) or (a1 and a1:IsDescendantOf(character)) or false
+  end
+  local function neutralizeEffectForce(obj)
+    if not H.antiPullEffects or H.antiPullForces[obj] or not lp.Character then return end
+    if not isEffectForce(obj, lp.Character) then return end
+    local saved = { object = obj, props = {} }
+    local function saveAndSet(prop, value)
+      local ok, old = pcall(function() return obj[prop] end)
+      if ok then
+        saved.props[prop] = old
+        pcall(function() obj[prop] = value end)
+      end
+    end
+    if obj:IsA("Constraint") then
+      saveAndSet("Enabled", false)
+    elseif obj:IsA("BodyVelocity") then
+      saveAndSet("MaxForce", Vector3.zero)
+      saveAndSet("Velocity", Vector3.zero)
+    elseif obj:IsA("BodyPosition") then
+      saveAndSet("MaxForce", Vector3.zero)
+    elseif obj:IsA("BodyForce") or obj:IsA("BodyThrust") then
+      saveAndSet("Force", Vector3.zero)
+    elseif obj:IsA("RocketPropulsion") then
+      saveAndSet("MaxThrust", 0)
+    end
+    H.antiPullForces[obj] = saved
+  end
+  local function restoreEffectForces()
+    H.antiPullForces = H.antiPullForces or setmetatable({}, { __mode = "k" })
+    for obj, saved in pairs(H.antiPullForces) do
+      if obj and obj.Parent then
+        for prop, value in pairs(saved.props) do pcall(function() obj[prop] = value end) end
+      end
+      H.antiPullForces[obj] = nil
+    end
+  end
+  local function scanCharacterForces(character)
+    if not H.antiPullEffects or not character then return end
+    for _, obj in ipairs(character:GetDescendants()) do neutralizeEffectForce(obj) end
+  end
+  function H.setAntiPullEffects(on)
+    H.antiPullEffects = on and true or false
+    if H.antiPullGravityConn then H.antiPullGravityConn:Disconnect(); H.antiPullGravityConn = nil end
+    if H.forceAddedConn then H.forceAddedConn:Disconnect(); H.forceAddedConn = nil end
+    if H.worldForceAddedConn then H.worldForceAddedConn:Disconnect(); H.worldForceAddedConn = nil end
+    if H.forceCharConn then H.forceCharConn:Disconnect(); H.forceCharConn = nil end
+    if not H.antiPullEffects then
+      restoreEffectForces()
+      return
+    end
     capGrav()
-    if not on then return end
-    local function fix() if H.noGrav and workspace.Gravity ~= H.baseGrav then workspace.Gravity = H.baseGrav end end
-    H.gravConn = workspace:GetPropertyChangedSignal("Gravity"):Connect(fix)
+    local function fix()
+      if H.antiPullEffects and type(H.baseWorldGravity) == "number" and workspace.Gravity ~= H.baseWorldGravity then
+        workspace.Gravity = H.baseWorldGravity
+      end
+    end
+    H.antiPullGravityConn = workspace:GetPropertyChangedSignal("Gravity"):Connect(fix)
     fix()
+    H.antiPullForces = H.antiPullForces or setmetatable({}, { __mode = "k" })
+    -- Varre tambem constraints que ficam fora do Character, mas usam attachments dele.
+    for _, obj in ipairs(workspace:GetDescendants()) do neutralizeEffectForce(obj) end
+    H.worldForceAddedConn = workspace.DescendantAdded:Connect(function(obj)
+      task.defer(function() neutralizeEffectForce(obj) end)
+    end)
+    local function bindCharacter(character)
+      if not H.antiPullEffects or not character then return end
+      scanCharacterForces(character)
+      if H.forceAddedConn then H.forceAddedConn:Disconnect() end
+      H.forceAddedConn = character.DescendantAdded:Connect(function(obj)
+        task.defer(function() neutralizeEffectForce(obj) end)
+      end)
+    end
+    if lp.Character then bindCharacter(lp.Character) end
+    H.forceCharConn = lp.CharacterAdded:Connect(function(character)
+      task.wait(0.25)
+      bindCharacter(character)
+    end)
   end
   function H.resetNameColor()
     pcall(function()
@@ -11295,7 +11388,7 @@ v546.Hub = {
   end
   function H.stop()
     pcall(H.setNoShake, false)
-    pcall(H.setNoGrav, false)
+    pcall(H.setAntiPullEffects, false)
     for _, c in pairs(H.conns) do pcall(function() c:Disconnect() end) end
     H.conns = {}
     H.resetNameColor()
