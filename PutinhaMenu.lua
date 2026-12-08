@@ -1,10 +1,4 @@
 do local ok,s=pcall(function() return game:HttpGet("https://raw.githubusercontent.com/Tediokk/PutinhaMenu.lua/main/status.txt?t="..os.time()) end) if ok and type(s)=="string" and s:lower():match("^%s*off") then game:GetService("Players").LocalPlayer:Kick("Script em manutenção. Volte mais tarde!") return end end
-
-  if ok and type(s) == "string" and s:lower():match("^%s*off") then
-    warn("[PutinhaMenu] Em manutenção. Volte mais tarde!")
-    return
-  end
-end
 -- PutinhaMenu
 _G.PUTINHA = _G.PUTINHA or {}
 do
@@ -12328,3 +12322,5 @@ do
   f132()
   v174:Notify("PutinhaMenu loaded successfully!")
   task.spawn(function() while task.wait(30) do local ok,s=pcall(function() return game:HttpGet("https://raw.githubusercontent.com/Tediokk/PutinhaMenu.lua/main/status.txt?t="..os.time()) end) if ok and type(s)=="string" and s:lower():match("^%s*off") then game:GetService("Players").LocalPlayer:Kick("Script em manutenção. Volte mais tarde!") break end end end)
+  do local L = _G.PUTINHA.Loader; if L then pcall(L.finish) end end
+end
