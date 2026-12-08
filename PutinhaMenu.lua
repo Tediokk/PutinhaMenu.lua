@@ -8946,7 +8946,7 @@ do
   local CHANGELOG = {
     { v = "v1.6", date = "08/12/2026", title = "Novo Putinha Effects", items = {
       { "*", "Putinha Effects: interface nova, refeita do zero." },
-      { "*", "Putinha Effects: novas funcoes Sem Screen Shake e Sem gravidade dos efeitos." },
+      { "*", "Putinha Effects: novas funcoes Sem Screen Shake e Block Effect Gravity." },
       { "-", "Menu principal: removidos Score Effect, Player Card, Ball Changer, Jersey Changer, Painel Rapido, Random Favorites e Custom Protect (agora so no Putinha Effects)." },
     } },
     { v = "v1.5", date = "08/12/2026", title = "Saves e Putinha Effects", items = {
@@ -9643,7 +9643,7 @@ v546.FilterList = function(optId, text)
 end
 v546.QuickGroup = v545.Visuals:AddRightGroupbox("Painel Rapido")
 do
-  local keys = { "scoreeffect", "playercard", "autoapplyjersey", "autoapplyball", "titleunlock" }
+  local keys = { "scoreeffect", "playercard", "autoapplyjersey", "autoapplyball" }
   local statusLabel = v546.QuickGroup:AddLabel("Changers ativos: 0/" .. #keys)
   v546.QuickGroup:AddButton({
     Text = "Ativar todos os changers",
@@ -9767,7 +9767,7 @@ v546.FavGroup:AddToggle("fav_random_cards", {
     pcall(function() toggles.randomcard:SetValue(value) end)
   end,
 })
-v546.VisualScoreGroup = v545.Visuals:AddLeftGroupbox("Score Effect")
+v546.VisualScoreGroup = v545.Changers:AddLeftGroupbox("Score Effect")
 v546.VisualScoreGroup:AddToggle("scoreeffect", {
   Text = "ScoreEffect Changer",
   Tooltip = "Change score effect",
@@ -9895,7 +9895,7 @@ v546.CustomProtectGroup:AddButton({
     end
   end,
 })
-v546.PlayerCardGroup = v545.Visuals:AddLeftGroupbox("Player Card")
+v546.PlayerCardGroup = v545.Changers:AddLeftGroupbox("Player Card")
 v546.PlayerCardGroup:AddToggle("playercard", {
   Text = "PlayerCard Changer",
   Tooltip = "Change player card",
@@ -9945,13 +9945,7 @@ v546.PlayerCardGroup:AddToggle("randomcard", {
     end
   end,
 })
-v545.Visuals:AddRightGroupbox("Title Changer"):AddToggle("titleunlock", {
-  Text = "Title Changer",
-  Tooltip = "Change title",
-  Default = false,
-  Callback = function(value161) v451.mark("Title", value161) end,
-})
-v546.BallSkinGroup = v545.Visuals:AddLeftGroupbox("Ball Changer")
+v546.BallSkinGroup = v545.Changers:AddRightGroupbox("Ball Changer")
 v546.BallSkinGroup:AddToggle("autoapplyball", {
   Text = "Auto Apply Ball",
   Tooltip = "Automatically apply selected ball skin",
@@ -9984,7 +9978,7 @@ v546.BallSkinGroup:AddToggle("randomball", {
   Default = false,
   Callback = function(value164) v238.BallEnabled = value164 end,
 })
-v546.JerseyGroup = v545.Visuals:AddRightGroupbox("Jersey Changer")
+v546.JerseyGroup = v545.Changers:AddRightGroupbox("Jersey Changer")
 v546.JerseyGroup:AddToggle("autoapplyjersey", {
   Text = "Auto Apply Jersey",
   Tooltip = "Automatically apply selected jersey",
@@ -10017,6 +10011,7 @@ v546.Hub = {
   speed = 0.25, fixedHue = nil, scale = 0.9, alpha = 0.04,
   stats = { lvl = "", yen = "", gems = "", event = "", xp = "", streak = "" },
   vn = { name = "Putinha", title = "<font color='#FF4FA3'><b>Putinha</b></font>", rgb = false },
+  baseGrav = workspace.Gravity,
   icons = {}, iconCache = {},
 }
 ;(function()
@@ -10902,7 +10897,7 @@ v546.Hub = {
     cur = extra
     header("Extras")
     switch("Sem Screen Shake", "noshake", function(v) H.setNoShake(v) end, false, "Remove o tremor de tela do jogo.")
-    switch("Sem gravidade dos efeitos", "nograv", function(v) H.setNoGrav(v) end, false, "Bloqueia efeitos que mudam a gravidade do mundo (Supernova, Time Stopper...).")
+    switch("Block Effect Gravity", "nograv", function(v) H.setNoGrav(v) end, false, "Prevents visual effects from changing the world gravity.")
     note("Ficam salvos e voltam sozinhos quando o hub liga.")
     cur = cfg
     local token, lastTab = 0, nil
@@ -11278,9 +11273,9 @@ v546.Hub = {
     end)
   end
   local function capGrav()
-    if H.baseGrav then return end
-    local g = workspace.Gravity
-    H.baseGrav = (g >= 100 and g <= 400) and g or 196.2
+    if type(H.baseGrav) == "number" and H.baseGrav > 0 then return end
+    local ok, g = pcall(function() return workspace.Gravity end)
+    H.baseGrav = (ok and type(g) == "number" and g >= 100 and g <= 400) and g or 196.2
   end
   function H.setNoGrav(on)
     H.noGrav = on
@@ -12043,7 +12038,7 @@ do
 end
 do
   do local L = _G.PUTINHA.Loader; if L then pcall(L.step, 5, "Finalizando menu...") end end
-  for _, k in ipairs({ "share_send", "share_see", "ballmarker", "fav_effects", "fav_random_effects", "fav_cards", "fav_random_cards", "effectselect", "effectselectsearch", "scoreeffect", "randomeffect", "protect", "tshanimation", "hidarianimation", "kazanabluejump", "kazanawhitejump", "share_send", "share_see", "cardselect", "cardselectsearch", "playercard", "randomcard", "titleunlock", "ballskinselect", "ballskinselectsearch", "autoapplyball", "randomball", "jerseyselect", "jerseyselectsearch", "autoapplyjersey", "hubvisual", "hubsize", "item_arrow" }) do
+  for _, k in ipairs({ "share_send", "share_see", "ballmarker", "fav_effects", "fav_random_effects", "fav_cards", "fav_random_cards", "effectselect", "effectselectsearch", "scoreeffect", "randomeffect", "protect", "tshanimation", "hidarianimation", "kazanabluejump", "kazanawhitejump", "share_send", "share_see", "cardselect", "cardselectsearch", "playercard", "randomcard", "ballskinselect", "ballskinselectsearch", "autoapplyball", "randomball", "jerseyselect", "jerseyselectsearch", "autoapplyjersey", "hubvisual", "hubsize", "item_arrow" }) do
     v174.AutosaveSkip[k] = true
   end
   for _, k in ipairs({ "characterlines", "linethickness", "linecolor", "hubvisual", "hubsize", "customprotect", "customprotectname", "customprotecttitle", "abilityesp", "abilityesp_barwidth", "abilityesp_barheight", "abilityesp_namesize", "PutinhaTheme", "PutinhaTransparency", "NotificationSide", "DPIDropdown", "UICornerSlider", "KeybindMenuOpen", "MenuKeybind" }) do
@@ -12370,8 +12365,8 @@ do
         right = { "Ball Prediction", "ESP Line", "Protection", "Friend Sync" },
       },
       Changers = {
-        left = { "Skin Changer" },
-        right = { "Title Changer", "Items Changer" },
+        left = { "Score Effect", "Player Card" },
+        right = { "Ball Changer", "Jersey Changer" },
       },
       Misc = {
         left = { "Auto Farm", "Auto Style Spin", "Auto Ability Spin", "FFlags Applier" },
@@ -12421,7 +12416,7 @@ do
         end
       end
       local placed = {}
-      for _, t in ipairs({ "Score Effect", "Player Card", "Ball Changer", "Jersey Changer", "Painel Rapido", "Random Favorites", "Custom Protect" }) do
+      for _, t in ipairs({ "Painel Rapido", "Random Favorites", "Custom Protect" }) do
         if found[t] then found[t].Visible = false; placed[found[t]] = true end
       end
       for tabKey, spec in pairs(LAYOUT) do
