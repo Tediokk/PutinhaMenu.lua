@@ -1,4 +1,3 @@
--- KILL SWITCH: lê status.txt do repositório. "off" = script desligado.
 do
   local ok, s = pcall(function()
     return game:HttpGet("https://raw.githubusercontent.com/Tediokk/PutinhaMenu.lua/main/status.txt?t=" .. os.time())
@@ -8,7 +7,7 @@ do
     return
   end
 end
--- PutinhaMenu
+
 _G.PUTINHA = _G.PUTINHA or {}
 do
   local P = _G.PUTINHA
