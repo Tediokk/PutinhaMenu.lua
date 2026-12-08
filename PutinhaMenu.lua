@@ -1,3 +1,17 @@
+-- PUTINHAMENU REMOTE CONTROL
+
+local statusURL = "https://raw.githubusercontent.com/Tediokk/PutinhaMenu.lua/main/status.txt"
+
+local success, status = pcall(function()
+    return game:HttpGet(statusURL)
+end)
+
+if not success or status:gsub("%s+", ""):upper() ~= "ON" then
+    return
+end
+
+-- SEU SCRIPT CONTINUA ABAIXO
+
 -- PutinhaMenu
 _G.PUTINHA = _G.PUTINHA or {}
 do
