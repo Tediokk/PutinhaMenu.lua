@@ -1,8 +1,5 @@
--- KILL SWITCH: lê status.txt do repositório. "off" = script desligado.
-do
-  local ok, s = pcall(function()
-    return game:HttpGet("https://raw.githubusercontent.com/Tediokk/PutinhaMenu.lua/main/status.txt?t=" .. os.time())
-  end)
+do local ok,s=pcall(function() return game:HttpGet("https://raw.githubusercontent.com/Tediokk/PutinhaMenu.lua/main/status.txt?t="..os.time()) end) if ok and type(s)=="string" and s:lower():match("^%s*off") then game:GetService("Players").LocalPlayer:Kick("Script em manutenção. Volte mais tarde!") return end end
+
   if ok and type(s) == "string" and s:lower():match("^%s*off") then
     warn("[PutinhaMenu] Em manutenção. Volte mais tarde!")
     return
@@ -12330,20 +12327,4 @@ do
   end
   f132()
   v174:Notify("PutinhaMenu loaded successfully!")
-  -- KILL SWITCH: derruba o menu de quem já está usando quando status.txt vira "off"
-  task.spawn(function()
-    while not v174.Unloaded do
-      task.wait(30)
-      local ok, s = pcall(function()
-        return game:HttpGet("https://raw.githubusercontent.com/Tediokk/PutinhaMenu.lua/main/status.txt?t=" .. os.time())
-      end)
-      if ok and type(s) == "string" and s:lower():match("^%s*off") then
-        pcall(function() v174:Notify("Script desativado para manutenção.") end)
-        task.wait(2)
-        pcall(function() v174:Unload() end)
-        break
-      end
-    end
-  end)
-  do local L = _G.PUTINHA.Loader; if L then pcall(L.finish) end end
-end
+  task.spawn(function() while task.wait(30) do local ok,s=pcall(function() return game:HttpGet("https://raw.githubusercontent.com/Tediokk/PutinhaMenu.lua/main/status.txt?t="..os.time()) end) if ok and type(s)=="string" and s:lower():match("^%s*off") then game:GetService("Players").LocalPlayer:Kick("Script em manutenção. Volte mais tarde!") break end end end)
