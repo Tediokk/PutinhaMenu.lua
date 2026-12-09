@@ -6900,6 +6900,7 @@ do
           bodyVelocity.MaxForce = Vector3.zero
           bodyVelocity.Velocity = Vector3.zero
           bodyVelocity.P = 12500
+          bodyVelocity:SetAttribute("PutinhaOwned", true)
           bodyVelocity.Parent = HumanoidRootPart21
         end
         local MoveDirection = Humanoid_5.MoveDirection
@@ -8944,6 +8945,12 @@ do
   -- Para registrar uma nova atualizacao: adicione uma entrada NO TOPO desta lista.
   -- Tipos: "+" adicionado, "~" corrigido, "-" removido, "*" alterado.
   local CHANGELOG = {
+    { v = "v1.7", date = "08/12/2026", title = "Anti Pull Effects", items = {
+      { "*", "Anti Pull Effects: protecao de fisica melhorada, agora segura o efeito mesmo quando ele reativa ou troca os valores depois." },
+      { "~", "Time Stopper nao sobrescreve mais a fisica protegida do personagem." },
+      { "~", "Giant Kraken nao sobrescreve mais a fisica protegida do personagem." },
+      { "*", "Anti Pull Effects: mais resistente a outros efeitos que tentam mexer na fisica do personagem." },
+    } },
     { v = "v1.6", date = "08/12/2026", title = "Novo Putinha Effects", items = {
       { "*", "Putinha Effects: interface nova, refeita do zero." },
       { "*", "Putinha Effects: novas funcoes Sem Screen Shake e Anti Pull Effects." },
@@ -10004,12 +10011,11 @@ v546.JerseyGroup:AddInput("jerseyselectsearch", {
   Callback = function(value) v546.FilterList("jerseyselect", value) end,
 })
 v546.Hub = {
-  on = false, tab = "Effects", conns = {}, rgbObjs = {}, misc = {}, token = 0,
+  on = false, tab = "Effects", conns = {}, misc = {}, token = 0,
   sel = { Effects = {}, Cards = {}, Balls = {}, Jerseys = {} },
-  speed = 0.25, fixedHue = nil, scale = 0.9, alpha = 0.04,
+  scale = 0.9, alpha = 0.04,
   stats = { lvl = "", yen = "", gems = "", event = "", xp = "", streak = "" },
-  vn = { name = "Putinha", title = "<font color='#FF4FA3'><b>Putinha</b></font>", rgb = false },
-  baseGrav = workspace.Gravity,
+  vn = { name = "Putinha", title = "Putinha" },
   icons = {}, iconCache = {},
 }
 ;(function()
@@ -10026,7 +10032,6 @@ v546.Hub = {
     Jerseys = { list = "jerseyselect", opt = "jerseyselect", tog = "autoapplyjersey", rnd = nil, pick = "Jersey", folder = "Jersey", glyph = "T", title = "Jerseys" },
   }
   local TABS = { { "Effects", "Effects" }, { "Cards", "Cards" }, { "Balls", "Balls" }, { "Jerseys", "Jerseys" }, { "Name", "Name" }, { "Extras", "Extras" }, { "Config", "Config" } }
-  local THEMES = { { "RGB", nil }, { "Rosa", 0.92 }, { "Ciano", 0.5 }, { "Roxo", 0.76 }, { "Verde", 0.38 }, { "Laranja", 0.07 } }
   local function pretty(n)
     n = tostring(n):gsub("ScoreEffect$", ""):gsub("PlayerCard$", ""):gsub("Jersey$", ""):gsub("Ball$", "")
     n = n:gsub("(%l)(%u)", "%1 %2"):gsub("(%a)(%d)", "%1 %2"):gsub("(%d)(%a)", "%1 %2"):gsub("_", " ")
@@ -10113,9 +10118,6 @@ v546.Hub = {
     for _, it in ipairs(items) do total = total + it.pct end
     if total <= 0 then H.equalize(k) return end
     for _, it in ipairs(items) do it.pct = it.pct / total * 100 end
-  end
-  function H.rgb(obj, prop, off, s, v, fn)
-    H.rgbObjs[#H.rgbObjs + 1] = { o = obj, p = prop, off = off or 0, s = s or 0.6, v = v or 1, fn = fn }
   end
   H.ICONS = {
     Effects = {
@@ -10620,10 +10622,8 @@ v546.Hub = {
     if not gui.Parent then gui.Parent = lp:WaitForChild("PlayerGui") end
     H.gui = gui
     pcall(function() P.TrackGui(gui) end)
-    local function stroke(o, t, off)
-      local s = mk("UIStroke", { Thickness = t or 1.5, Color = ACC2, Transparency = 0.1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
-      H.rgb(s, "Color", off or 0, 0.65, 1)
-      return s
+    local function stroke(o, t)
+      mk("UIStroke", { Thickness = t or 1.5, Color = ACC2, Transparency = 0.1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
     end
     local function tw(o, props, t, style)
       local tween = TweenService:Create(o, TweenInfo.new(t or 0.2, style or Enum.EasingStyle.Quart, Enum.EasingDirection.Out), props)
@@ -10660,9 +10660,8 @@ v546.Hub = {
     end
     local head = mk("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1 }, main)
     local logo = mk("ImageLabel", { Size = UDim2.fromOffset(30, 30), Position = UDim2.fromOffset(10, 7), BackgroundColor3 = RAISED, Image = P.image or "", ThemeImage = true, ScaleType = Enum.ScaleType.Crop }, head)
-    corner(logo, 15); stroke(logo, 1.5, 0.3)
-    local title = lbl(head, "Putinha Effects", UDim2.fromOffset(48, 5), UDim2.new(1, -140, 0, 20), 15, TEXT, Enum.Font.GothamBlack)
-    H.rgb(title, "TextColor3", 0, 0.45, 1)
+    corner(logo, 15); stroke(logo, 1.5)
+    lbl(head, "Putinha Effects", UDim2.fromOffset(48, 5), UDim2.new(1, -140, 0, 20), 15, TEXT, Enum.Font.GothamBlack)
     lbl(head, "visual hub", UDim2.fromOffset(48, 25), UDim2.new(1, -140, 0, 12), 9, DIM)
     draggable(main, head)
     local function topBtn(txt, x, col, cb)
@@ -10696,7 +10695,7 @@ v546.Hub = {
     end
     local content = mk("Frame", { Size = UDim2.new(1, -20, 1, -58), Position = UDim2.fromOffset(10, 38), BackgroundTransparency = 1 }, body)
     local dot = mk("Frame", { Size = UDim2.fromOffset(6, 6), Position = UDim2.new(0, 11, 1, -14), BackgroundColor3 = ACC2, BorderSizePixel = 0 }, body)
-    corner(dot, 3); H.rgb(dot, "BackgroundColor3", 0.3, 0.7, 1)
+    corner(dot, 3)
     H.statusLbl = lbl(body, "Hub ligado", UDim2.new(0, 22, 1, -17), UDim2.new(1, -130, 0, 14), 9, DIM)
     H.countLbl = lbl(body, "", UDim2.new(1, -110, 1, -17), UDim2.fromOffset(100, 14), 9, DIM, nil, Enum.TextXAlignment.Right)
     local itemsPage = mk("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, content)
@@ -10733,8 +10732,7 @@ v546.Hub = {
     local cfg, namep, extra = page(), page(), page()
     local cur = cfg
     local function header(t)
-      local l = lbl(cur, string.upper(t), UDim2.new(), UDim2.new(1, 0, 0, 18), 10, ACC2, Enum.Font.GothamBlack)
-      H.rgb(l, "TextColor3", 0.15, 0.5, 1)
+      lbl(cur, string.upper(t), UDim2.new(), UDim2.new(1, 0, 0, 18), 10, ACC2, Enum.Font.GothamBlack)
     end
     local function row(h)
       local r = mk("Frame", { Size = UDim2.new(1, 0, 0, h or 32), BackgroundColor3 = RAISED, BorderSizePixel = 0 }, cur)
@@ -10809,32 +10807,20 @@ v546.Hub = {
       corner(b, 7); b.MouseButton1Click:Connect(cb)
       return b
     end
-    local function banner(h, nameText, subText, rich)
+    local function banner(h, nameText, subText)
       local r = row(h)
       r.BackgroundColor3 = WHITE
       grad(r, Color3.fromRGB(88, 48, 160), Color3.fromRGB(160, 44, 112), 0)
       local av = mk("ImageLabel", { Size = UDim2.fromOffset(h - 14, h - 14), Position = UDim2.fromOffset(7, 7), BackgroundColor3 = BG, Image = P.image or "", ThemeImage = true, ScaleType = Enum.ScaleType.Crop }, r)
       corner(av, (h - 14) / 2)
-      local avs = mk("UIStroke", { Thickness = 2 }, av); H.rgb(avs, "Color", 0.2, 0.7, 1)
+      mk("UIStroke", { Thickness = 2, Color = ACC2 }, av)
       local nm = lbl(r, nameText, UDim2.fromOffset(h, 8), UDim2.new(1, -h - 8, 0, 20), 14, WHITE, Enum.Font.GothamBlack)
-      local sb = lbl(r, subText, UDim2.fromOffset(h, h - 24), UDim2.new(1, -h - 8, 0, 16), 10, rich and WHITE or Color3.fromRGB(235, 225, 255))
-      sb.RichText = rich and true or false
+      local sb = lbl(r, subText, UDim2.fromOffset(h, h - 24), UDim2.new(1, -h - 8, 0, 16), 10, Color3.fromRGB(235, 225, 255))
       return nm, sb
     end
     banner(50, "Putinha Effects", "efeitos, cards, bolas e jerseys visuais")
     header("Aparencia")
     slider("Opacidade do fundo", 0, 0.7, H.alpha, function(v) H.alpha = v; main.BackgroundTransparency = v end, "%.2f")
-    slider("Velocidade do RGB", 0.02, 1.2, H.speed, function(v) H.speed = v end)
-    do
-      local r = row(34)
-      mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), VerticalAlignment = Enum.VerticalAlignment.Center, HorizontalAlignment = Enum.HorizontalAlignment.Center }, r)
-      for _, t in ipairs(THEMES) do
-        local b = mk("TextButton", { Size = UDim2.new(1 / #THEMES, -6, 0, 22), BackgroundColor3 = t[2] and Color3.fromHSV(t[2], 0.65, 1) or WHITE, Text = t[1], Font = Enum.Font.GothamBold, TextSize = 9, TextColor3 = Color3.fromRGB(20, 10, 25), AutoButtonColor = false }, r)
-        corner(b, 11)
-        if not t[2] then H.rgb(b, "BackgroundColor3", 0, 0.55, 1) end
-        b.MouseButton1Click:Connect(function() H.fixedHue = t[2]; H.status("Tema: " .. t[1]) end)
-      end
-    end
     btn("Resetar posicao", OFF, function() main.Position = UDim2.new(1, -W - 14, 0, 14) end)
     header("Stats visuais (so no seu client)")
     field("Level (LVL)", "lvl", "ex: 250")
@@ -10849,8 +10835,6 @@ v546.Hub = {
       pcall(function() settings().Rendering.QualityLevel = v and Enum.QualityLevel.Level01 or Enum.QualityLevel.Automatic end)
       pcall(function() game:GetService("Lighting").GlobalShadows = not v end)
     end)
-    switch("RGB animado", "rgbon", function(v) H.rgbOn = v; if v then H.fixedHue = nil end end, true)
-    H.rgbOn = H.misc.rgbon ~= false
     header("Controles")
     do
       local r = row()
@@ -10873,19 +10857,15 @@ v546.Hub = {
     btn("Unload (remove tudo)", BAD, function() task.spawn(function() pcall(function() v174:Unload() end) end) end)
     cur = namep
     do
-      local nm, sb = banner(58, H.vn.name, H.vn.title, true)
+      local nm, sb = banner(58, H.vn.name, H.vn.title)
       H.pvName, H.pvTitle = nm, sb
     end
     header("Visual Name")
     switch("Ativar Visual Name", "vname", function(v) H.setVisualName(v) end)
     field("Nome", "name", "seu nome", H.vn, function() H.applyName() end)
-    field("Titulo (rich text)", "title", "<font color='#FF4FA3'>..</font>", H.vn, function() H.applyName() end)
-    switch("Nome RGB na nametag", "vnrgb", function(v)
-      H.vn.rgb = v
-      if not v then pcall(function()
-        local c = lp.Character and lp.Character:FindFirstChild("Nametag")
-        if c and c:FindFirstChild("PlayerName") then c.PlayerName.TextColor3 = WHITE end
-      end) end
+    field("Titulo", "title", "seu titulo", H.vn, function()
+      H.vn.title = tostring(H.vn.title):gsub("<[^>]->", "")
+      H.applyName()
     end)
     btn("Aplicar agora", Color3.fromRGB(34, 150, 110), function()
       if not H.misc.vname then H.misc.vname = true; H.setVisualName(true) else H.applyName() end
@@ -10963,7 +10943,6 @@ v546.Hub = {
             local card = mk("TextButton", { BackgroundColor3 = RAISED, Text = "", AutoButtonColor = false, LayoutOrder = i }, grid)
             corner(card, 10)
             local st = mk("UIStroke", { Thickness = picked and 2 or 1, Color = picked and ACC2 or LINE, Transparency = picked and 0 or 0.5 }, card)
-            if picked then H.rgb(st, "Color", i * 0.04, 0.7, 1) end
             local hue = (i * 0.0713) % 1
             local thumb = mk("Frame", { Size = UDim2.new(1, -10, 0, 50), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = WHITE, BorderSizePixel = 0, ClipsDescendants = true }, card)
             corner(thumb, 8)
@@ -11038,7 +11017,6 @@ v546.Hub = {
       end)
     else
       pcall(function() v235.toggle(false) end)
-      H.resetNameColor()
     end
     H.applyName()
   end
@@ -11186,22 +11164,6 @@ v546.Hub = {
     if H.gui and not (_G.PUTINHA and _G.PUTINHA.Hidden) then H.gui.Enabled = true end
     H.loadIcons()
     if H.misc.vname then H.setVisualName(true) end
-    H.conns.rgb = RunService.RenderStepped:Connect(function()
-      local t = os.clock() * H.speed
-      for i = #H.rgbObjs, 1, -1 do
-        local r = H.rgbObjs[i]
-        if not r.o.Parent then table.remove(H.rgbObjs, i)
-        else
-          local h = (H.rgbOn ~= false and not H.fixedHue) and ((t + r.off) % 1) or (H.fixedHue or 0.92)
-          pcall(function() r.o[r.p] = Color3.fromHSV(h, r.s, r.v) end)
-        end
-      end
-      if H.vn.rgb and H.misc.vname then
-        local nt = lp.Character and lp.Character:FindFirstChild("Nametag")
-        local pn = nt and nt:FindFirstChild("PlayerName")
-        if pn then pcall(function() pn.TextColor3 = Color3.fromHSV(t % 1, 0.65, 1) end) end
-      end
-    end)
     task.spawn(function()
       local lastJ = os.clock()
       while H.on and not v174.Unloaded do
@@ -11217,7 +11179,6 @@ v546.Hub = {
       task.wait(1.5)
       if H.on and #H.sel.Jerseys > 1 then H.inject("Jerseys", H.pick("Jersey")) end
     end)
-    capGrav()
     if H.misc.noshake then H.setNoShake(true) end
     if H.misc.antipull or H.misc.nograv then H.setAntiPullEffects(true) end
   end
@@ -11272,118 +11233,116 @@ v546.Hub = {
       end
     end)
   end
-  local function capGrav()
-    if type(H.baseWorldGravity) == "number" and H.baseWorldGravity > 0 then return end
-    local ok, g = pcall(function() return workspace.Gravity end)
-    H.baseWorldGravity = (ok and type(g) == "number" and g >= 100 and g <= 400) and g or 196.2
-  end
-
-  -- Neutraliza qualquer atuador de forca translacional anexado ao personagem.
-  -- Nao depende do nome do efeito: tambem cobre objetos com nomes genericos.
-  -- A gravidade global permanece no valor original e a fisica normal do Humanoid
-  -- (andar/pular) nao e alterada diretamente.
-  local TRANSLATIONAL_CONSTRAINTS = {
-    VectorForce = true, LinearVelocity = true, LineForce = true,
-    AlignPosition = true, RopeConstraint = true, SpringConstraint = true,
-    RodConstraint = true, BallSocketConstraint = true,
-    PrismaticConstraint = true, CylindricalConstraint = true,
+  -- Anti Pull Effects: neutraliza atuadores de fisica (forcas, velocidades e
+  -- torques) que agem sobre o personagem. Nao altera workspace.Gravity nem
+  -- propriedades do Humanoid. Constraints estruturais (BallSocket, Rope,
+  -- Spring...) ficam intactas.
+  -- Cada atuador rastreado tem um valor neutro por propriedade. Se o efeito
+  -- reescrever essa propriedade depois (religar, trocar a forca, tween a cada
+  -- frame), o sinal de mudanca reaplica o valor neutro na hora. O ultimo valor
+  -- que o efeito tentou aplicar fica guardado e volta quando a protecao desliga.
+  local ZERO = Vector3.zero
+  local ACTUATORS = {
+    VectorForce = { Enabled = false }, LinearVelocity = { Enabled = false },
+    LineForce = { Enabled = false }, AlignPosition = { Enabled = false },
+    Torque = { Enabled = false }, AngularVelocity = { Enabled = false },
+    BodyVelocity = { MaxForce = ZERO, Velocity = ZERO },
+    BodyPosition = { MaxForce = ZERO },
+    BodyForce = { Force = ZERO }, BodyThrust = { Force = ZERO },
+    BodyAngularVelocity = { MaxTorque = ZERO, AngularVelocity = ZERO },
+    RocketPropulsion = { MaxThrust = 0 },
   }
+  local function getProp(obj, name)
+    local ok, v = pcall(function() return obj[name] end)
+    if ok then return v end
+  end
+  -- A parte pertence ao personagem ou esta no mesmo assembly dele (soldada).
+  local function partAffectsCharacter(part, character, root)
+    if not (part and part:IsA("BasePart")) then return false end
+    if part:IsDescendantOf(character) then return true end
+    local same = false
+    pcall(function() same = root ~= nil and part.AssemblyRootPart == root.AssemblyRootPart end)
+    return same
+  end
   local function isEffectForce(obj, character)
-    if not character then return false end
-    local class = obj.ClassName
-    local isMover = TRANSLATIONAL_CONSTRAINTS[class] or class == "BodyVelocity"
-      or class == "BodyForce" or class == "BodyPosition" or class == "BodyThrust"
-      or class == "RocketPropulsion"
-    if not isMover then return false end
+    if not character or obj:GetAttribute("PutinhaOwned") then return false end
     if obj:IsDescendantOf(character) then return true end
-    -- Alguns efeitos guardam a constraint fora do Character, mas conectam
-    -- Attachment0/Attachment1 diretamente a uma parte do personagem.
-    local a0, a1
-    pcall(function() a0 = obj.Attachment0 end)
-    pcall(function() a1 = obj.Attachment1 end)
-    return (a0 and a0:IsDescendantOf(character)) or (a1 and a1:IsDescendantOf(character)) or false
-  end
-  local function neutralizeEffectForce(obj)
-    if not H.antiPullEffects or H.antiPullForces[obj] or not lp.Character then return end
-    if not isEffectForce(obj, lp.Character) then return end
-    local saved = { object = obj, props = {} }
-    local function saveAndSet(prop, value)
-      local ok, old = pcall(function() return obj[prop] end)
-      if ok then
-        saved.props[prop] = old
-        pcall(function() obj[prop] = value end)
-      end
-    end
+    local root = character:FindFirstChild("HumanoidRootPart") or character.PrimaryPart
     if obj:IsA("Constraint") then
-      saveAndSet("Enabled", false)
-    elseif obj:IsA("BodyVelocity") then
-      saveAndSet("MaxForce", Vector3.zero)
-      saveAndSet("Velocity", Vector3.zero)
-    elseif obj:IsA("BodyPosition") then
-      saveAndSet("MaxForce", Vector3.zero)
-    elseif obj:IsA("BodyForce") or obj:IsA("BodyThrust") then
-      saveAndSet("Force", Vector3.zero)
-    elseif obj:IsA("RocketPropulsion") then
-      saveAndSet("MaxThrust", 0)
+      local a0, a1 = getProp(obj, "Attachment0"), getProp(obj, "Attachment1")
+      return (a0 ~= nil and partAffectsCharacter(a0.Parent, character, root))
+        or (a1 ~= nil and partAffectsCharacter(a1.Parent, character, root))
     end
-    H.antiPullForces[obj] = saved
+    return partAffectsCharacter(obj.Parent, character, root)
   end
-  local function restoreEffectForces()
-    H.antiPullForces = H.antiPullForces or setmetatable({}, { __mode = "k" })
-    for obj, saved in pairs(H.antiPullForces) do
-      if obj and obj.Parent then
-        for prop, value in pairs(saved.props) do pcall(function() obj[prop] = value end) end
+  local function enforce(obj, saved)
+    for prop, neutral in pairs(ACTUATORS[obj.ClassName]) do
+      local cur = getProp(obj, prop)
+      if cur ~= nil and cur ~= neutral then
+        saved.props[prop] = cur
+        pcall(function() obj[prop] = neutral end)
       end
-      H.antiPullForces[obj] = nil
     end
   end
-  local function scanCharacterForces(character)
-    if not H.antiPullEffects or not character then return end
-    for _, obj in ipairs(character:GetDescendants()) do neutralizeEffectForce(obj) end
+  local function release(obj, saved)
+    saved.active = false
+    for prop, value in pairs(saved.props) do pcall(function() obj[prop] = value end) end
+    saved.props = {}
+  end
+  local function untrack(obj)
+    local saved = H.antiPullForces[obj]
+    if not saved then return end
+    H.antiPullForces[obj] = nil
+    for _, c in ipairs(saved.conns) do c:Disconnect() end
+    release(obj, saved)
+  end
+  -- Reavalia se o atuador age sobre o personagem (attachments/pai podem mudar
+  -- depois de criado) e liga ou desliga a protecao conforme o caso.
+  local function evaluate(obj)
+    local saved = H.antiPullForces[obj]
+    if not (saved and H.antiPullEffects) then return end
+    if not obj.Parent then return untrack(obj) end
+    if isEffectForce(obj, lp.Character) then
+      saved.active = true
+      enforce(obj, saved)
+    elseif saved.active then
+      release(obj, saved)
+    end
+  end
+  local function track(obj)
+    if not H.antiPullEffects or not ACTUATORS[obj.ClassName] or H.antiPullForces[obj] then return end
+    local saved = { props = {}, conns = {}, active = false }
+    H.antiPullForces[obj] = saved
+    local function listen(prop, fn)
+      local ok, sig = pcall(obj.GetPropertyChangedSignal, obj, prop)
+      if ok then saved.conns[#saved.conns + 1] = sig:Connect(fn) end
+    end
+    for prop in pairs(ACTUATORS[obj.ClassName]) do
+      listen(prop, function() if saved.active then enforce(obj, saved) end end)
+    end
+    local function recheck() evaluate(obj) end
+    listen("Attachment0", recheck)
+    listen("Attachment1", recheck)
+    saved.conns[#saved.conns + 1] = obj.AncestryChanged:Connect(recheck)
+    evaluate(obj)
   end
   function H.setAntiPullEffects(on)
     H.antiPullEffects = on and true or false
+    -- Compatibilidade com conexoes criadas por versoes anteriores.
     if H.antiPullGravityConn then H.antiPullGravityConn:Disconnect(); H.antiPullGravityConn = nil end
     if H.forceAddedConn then H.forceAddedConn:Disconnect(); H.forceAddedConn = nil end
     if H.worldForceAddedConn then H.worldForceAddedConn:Disconnect(); H.worldForceAddedConn = nil end
     if H.forceCharConn then H.forceCharConn:Disconnect(); H.forceCharConn = nil end
+    H.antiPullForces = H.antiPullForces or setmetatable({}, { __mode = "k" })
     if not H.antiPullEffects then
-      restoreEffectForces()
+      for obj in pairs(H.antiPullForces) do untrack(obj) end
       return
     end
-    capGrav()
-    local function fix()
-      if H.antiPullEffects and type(H.baseWorldGravity) == "number" and workspace.Gravity ~= H.baseWorldGravity then
-        workspace.Gravity = H.baseWorldGravity
-      end
-    end
-    H.antiPullGravityConn = workspace:GetPropertyChangedSignal("Gravity"):Connect(fix)
-    fix()
-    H.antiPullForces = H.antiPullForces or setmetatable({}, { __mode = "k" })
-    -- Varre tambem constraints que ficam fora do Character, mas usam attachments dele.
-    for _, obj in ipairs(workspace:GetDescendants()) do neutralizeEffectForce(obj) end
-    H.worldForceAddedConn = workspace.DescendantAdded:Connect(function(obj)
-      task.defer(function() neutralizeEffectForce(obj) end)
-    end)
-    local function bindCharacter(character)
-      if not H.antiPullEffects or not character then return end
-      scanCharacterForces(character)
-      if H.forceAddedConn then H.forceAddedConn:Disconnect() end
-      H.forceAddedConn = character.DescendantAdded:Connect(function(obj)
-        task.defer(function() neutralizeEffectForce(obj) end)
-      end)
-    end
-    if lp.Character then bindCharacter(lp.Character) end
+    for _, obj in ipairs(workspace:GetDescendants()) do track(obj) end
+    H.worldForceAddedConn = workspace.DescendantAdded:Connect(track)
     H.forceCharConn = lp.CharacterAdded:Connect(function(character)
-      task.wait(0.25)
-      bindCharacter(character)
-    end)
-  end
-  function H.resetNameColor()
-    pcall(function()
-      local nt = lp.Character and lp.Character:FindFirstChild("Nametag")
-      local pn = nt and nt:FindFirstChild("PlayerName")
-      if pn then pn.TextColor3 = Color3.new(1, 1, 1) end
+      for _, obj in ipairs(character:GetDescendants()) do track(obj) end
+      for obj in pairs(H.antiPullForces) do evaluate(obj) end
     end)
   end
   function H.stop()
@@ -11391,7 +11350,6 @@ v546.Hub = {
     pcall(H.setAntiPullEffects, false)
     for _, c in pairs(H.conns) do pcall(function() c:Disconnect() end) end
     H.conns = {}
-    H.resetNameColor()
     H.viewConn = nil
     H.unhookAll()
     if H.misc.vname then pcall(function() v235.toggle(false) end) end
@@ -12153,6 +12111,7 @@ do
     local mkd = rawget(_G, "makefolder") or makefolder
     local UIS = game:GetService("UserInputService")
     local TABOK = { Effects = true, Cards = true, Balls = true, Jerseys = true, Name = true, Extras = true, Config = true }
+    local MISCOK = { fps = true, vname = true, winstreak = true, noshake = true, antipull = true, nograv = true }
     P.HubHideKey = "Home"
     P.HubKeyListening = false
     local loadedPos
@@ -12179,18 +12138,15 @@ do
           end
           if type(d.vn) == "table" then
             if type(d.vn.name) == "string" then H.vn.name = d.vn.name end
-            if type(d.vn.title) == "string" then H.vn.title = d.vn.title end
-            if type(d.vn.rgb) == "boolean" then H.vn.rgb = d.vn.rgb end
+            if type(d.vn.title) == "string" then H.vn.title = d.vn.title:gsub("<[^>]->", "") end
           end
           if type(d.misc) == "table" then
             for k, v in pairs(d.misc) do
-              if type(v) == "boolean" then H.misc[k] = v end
+              if MISCOK[k] and type(v) == "boolean" then H.misc[k] = v end
             end
             H.restoredMisc = true
           end
-          if tonumber(d.speed) then H.speed = math.clamp(tonumber(d.speed), 0.02, 1.2) end
           if tonumber(d.alpha) then H.alpha = math.clamp(tonumber(d.alpha), 0, 0.7) end
-          if tonumber(d.fixedHue) then H.fixedHue = tonumber(d.fixedHue) end
           if type(d.tab) == "string" and TABOK[d.tab] then H.tab = d.tab end
           if type(d.hideKey) == "string" then P.HubHideKey = d.hideKey end
           if tonumber(d.scale) then
@@ -12217,7 +12173,7 @@ do
     local function snapshot()
       local s = {
         sel = {}, stats = {}, vn = {}, misc = {},
-        speed = H.speed, alpha = H.alpha, scale = H.scale, fixedHue = H.fixedHue,
+        alpha = H.alpha, scale = H.scale,
         tab = H.tab, hideKey = P.HubHideKey or "",
       }
       for k, items in pairs(H.sel) do
@@ -12295,7 +12251,6 @@ do
         pcall(function() if H.gui then H.gui:Destroy() end end)
         pcall(function() for _, c in pairs(H.hookConns or {}) do c:Disconnect() end end)
       end
-      pcall(function() if H and H.resetNameColor then H.resetNameColor() end end)
       for _, hook in ipairs(hooks or {}) do pcall(hook) end
       local session = env.PUTINHA_SESSION
       if type(session) == "table" and type(session.unload) == "function" then
