@@ -2015,11 +2015,11 @@ do
           TextColor3 = v29.SubText,
           TextXAlignment = Enum.TextXAlignment.Left,
           TextTruncate = Enum.TextTruncate.AtEnd,
-          Text = P45.Risk
+          Text = (P45.Tag or P45.Risk)
             and ((tostring(P45.Text or p44):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
-              .. ' <font size="8" color="#FF7A90">risk</font>')
+              .. ' <font size="8" color="#FF7A90">' .. tostring(P45.Tag or "risk") .. '</font>')
             or (P45.Text or p44),
-          RichText = P45.Risk and true or false,
+          RichText = (P45.Tag or P45.Risk) and true or false,
         }, f19_2)
         local ForceCheckbox = v30.ForceCheckbox
         local f6_15 = f6("Frame", {
@@ -3916,7 +3916,7 @@ local v232 = {
   NotifConn2 = nil,
   CardLoopConn = nil,
   CharWatcher = nil,
-  Enabled = true,
+  Enabled = false,
 }
 function v232.effName()
   if v235 and v235.Enabled and v235.Name and v235.Name ~= "" then
@@ -5462,633 +5462,6 @@ local function f70()
 end
 local function f71()
   v186 = false
-end
-v308 = {
-  enabled = false,
-  gui = nil,
-  loopThread = nil,
-  heartbeatLink = nil,
-  state = {
-    tp = false,
-    block = false,
-    spike = false,
-    jump = false,
-    interval = 0.05,
-  },
-  jumpState = false,
-}
-function v308.getRF(p146)
-  local v309, v310 = pcall(function()
-    return replicatedStorage.Packages._Index["sleitnick_knit@1.7.0"].knit.Services.BallService.RF[p146]
-  end)
-  if v309 and v310 then
-    return v310
-  else
-    local v311, v312 = pcall(function()
-      local Packages = replicatedStorage:FindFirstChild("Packages")
-      if not Packages then
-        return nil
-      else
-        local Index = Packages:FindFirstChild("_Index")
-        if not Index then
-          return nil
-        end
-        for v313, v314 in Index:GetChildren() do
-          if v314.Name:find("knit") then
-            local Knit = v314:FindFirstChild("knit")
-            if Knit then
-              local Services = Knit:FindFirstChild("Services")
-              local Services_2 = Services
-              Services_2 = Services and Knit.Services:FindFirstChild("BallService")
-              if Services_2 then
-                local RF = Services_2:FindFirstChild("RF")
-                if RF then
-                  return RF:FindFirstChild(p146)
-                end
-              end
-            end
-          end
-        end
-        return nil
-      end
-    end)
-    return v311 and v312 or nil
-  end
-end
-v308.remotes = {
-  CreateHitbox = v308.getRF("CreateHitbox"),
-  Interact = v308.getRF("Interact"),
-  Jump = v308.getRF("Jump"),
-  UpdateTilt = v308.getRF("UpdateTilt"),
-}
-local v308slowScan = 0
-function v308.getBall()
-  local function check(value61)
-    if value61.Name:sub(1, 12) ~= "CLIENT_BALL_" then return nil end
-    local BasePart = value61:IsA("BasePart") and value61
-      or value61:FindFirstChildWhichIsA("BasePart", true)
-    if BasePart then
-      local Value_3 = value61:GetAttribute("ServerId")
-        or BasePart:GetAttribute("ServerId") or value61:GetAttribute("Id")
-        or BasePart:GetAttribute("Id") or tonumber(value61.Name:sub(13))
-      if Value_3 then return BasePart, Value_3 end
-    end
-    return nil
-  end
-  for _, value61 in ipairs(workspaceService:GetChildren()) do
-    local part, id = check(value61)
-    if part then return part, id end
-  end
-  if os.clock() - v308slowScan >= 1 then
-    v308slowScan = os.clock()
-    for _, value61 in ipairs(workspaceService:GetDescendants()) do
-      local part, id = check(value61)
-      if part then return part, id end
-    end
-  end
-  return nil, 0
-end
-function v308.getHRP()
-  local Character_13 = localPlayer2.Character
-  return Character_13 and Character_13:FindFirstChild("HumanoidRootPart")
-end
-function v308.timestamp()
-  local v315, v316 = pcall(function() return workspaceService:GetServerTimeNow() end)
-  if v315 and typeof(v316) == "number" then
-    return v316
-  end
-  return tick()
-end
-function v308.buildGUI()
-  local frame, textBox
-  if v308.gui then
-    return
-  else
-    local ScreenGui = Instance.new("ScreenGui")
-    ScreenGui.Name = v176 .. "_Farm"
-    ScreenGui.ResetOnSpawn = false
-    hidegui(ScreenGui)
-    if not ScreenGui.Parent then
-      ScreenGui.Parent = localPlayer2:WaitForChild("PlayerGui")
-    end
-    frame = Instance.new("Frame")
-    frame.Size = UDim2.new(0, 150, 0, 175)
-    frame.Position = UDim2.new(0.05, 0, 0.3, 0)
-    frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
-    frame.BorderSizePixel = 0
-    frame.Active = true
-    frame.Draggable = true
-    frame.Parent = ScreenGui
-    local UICorner = Instance.new("UICorner")
-    UICorner.CornerRadius = UDim.new(0, 8)
-    UICorner.Parent = frame
-    local TextLabel_3 = Instance.new("TextLabel")
-    TextLabel_3.Size = UDim2.new(1, 0, 0, 22)
-    TextLabel_3.BackgroundTransparency = 1
-    TextLabel_3.Text = "Auto Farm"
-    TextLabel_3.TextColor3 = Color3.fromRGB(238, 240, 248)
-    TextLabel_3.Font = Enum.Font.GothamBold
-    TextLabel_3.TextSize = 13
-    TextLabel_3.Parent = frame
-    local function f72(p147, p148, p149)
-      local TextButton = Instance.new("TextButton")
-      TextButton.Size = UDim2.new(0, 134, 0, 24)
-      TextButton.Position = UDim2.new(0, 8, 0, p147)
-      TextButton.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
-      TextButton.Text = p148 .. " OFF"
-      TextButton.TextColor3 = Color3.fromRGB(238, 240, 248)
-      TextButton.TextSize = 12
-      TextButton.Font = Enum.Font.GothamBold
-      TextButton.AutoButtonColor = false
-      TextButton.Parent = frame
-      local UICorner_2 = Instance.new("UICorner")
-      UICorner_2.CornerRadius = UDim.new(0, 6)
-      UICorner_2.Parent = TextButton
-      TextButton.MouseButton1Click:Connect(function()
-        v308.state[p149] = not v308.state[p149]
-        TextButton.Text = p148 .. " " .. (v308.state[p149] and "ON" or "OFF")
-        TextButton.BackgroundColor3 = v308.state[p149] and Color3.fromRGB(0, 140, 0)
-          or Color3.fromRGB(55, 55, 55)
-      end)
-    end
-    f72(26, "TP", "tp")
-    f72(54, "BALL", "block")
-    f72(82, "SPIKE", "spike")
-    f72(110, "JUMP", "jump")
-    textBox = Instance.new("TextBox")
-    textBox.Size = UDim2.new(0, 134, 0, 24)
-    textBox.Position = UDim2.new(0, 8, 0, 140)
-    textBox.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-    textBox.Text = "0.05"
-    textBox.PlaceholderText = "interval"
-    textBox.TextColor3 = Color3.fromRGB(238, 240, 248)
-    textBox.TextSize = 13
-    textBox.Font = Enum.Font.GothamMedium
-    textBox.ClearTextOnFocus = false
-    textBox.Parent = frame
-    local UICorner_3 = Instance.new("UICorner")
-    UICorner_3.CornerRadius = UDim.new(0, 6)
-    UICorner_3.Parent = textBox
-    textBox:GetPropertyChangedSignal("Text"):Connect(function()
-      v308.state.interval = tonumber(textBox.Text) or 0.05
-    end)
-    v308.gui = ScreenGui
-    return
-  end
-end
-function v308.destroyGUI()
-  if v308.gui then
-    v308.gui:Destroy()
-    v308.gui = nil
-  end
-end
-function v308.start()
-  if v308.enabled then
-    return
-  end
-  v308.enabled = true
-  v308.buildGUI()
-  if v308.heartbeatLink then
-    v308.heartbeatLink:Disconnect()
-  end
-  v308.heartbeatLink = runService.Heartbeat:Connect(function()
-    if not v308.enabled or not v308.state.tp then
-      return
-    end
-    local GetBall = v308.getBall()
-    local GetHRP = v308.getHRP()
-    if GetBall and GetHRP then
-      pcall(function() GetHRP.CFrame = GetBall.CFrame end)
-    end
-  end)
-  f36(v308.heartbeatLink)
-  v308.loopThread = task.spawn(function()
-    while v308.enabled do
-      local interval = v308.state.interval or 0.05
-      local v319, v320 = v308.getBall()
-      local GetHRP_2 = v308.getHRP()
-      local LookVector_4 = currentCamera2 and currentCamera2.CFrame.LookVector
-        or Vector3.new(0, 0, -1)
-      local lookVector5 = GetHRP_2 and GetHRP_2.CFrame.LookVector or Vector3.zero
-      local Vector3_7 = Vector3.new(0, 1, 0)
-      local Timestamp = v308.timestamp()
-      if v308.state.block and v320 ~= 0 and v319 and v308.remotes.CreateHitbox
-        and v308.remotes.Interact then
-        local Random = "Block" .. math.random(1000000, 9999999)
-        pcall(function()
-          v308.remotes.CreateHitbox:InvokeServer({
-            BallId = v320,
-            Charge = 1,
-            Key = Random,
-            ClientTimestamp = Timestamp,
-            Move = "Block",
-          })
-        end)
-        pcall(function()
-          v308.remotes.Interact:InvokeServer({
-            Charge = 1,
-            Move = "Block",
-            SpecialCharge = 0,
-            TiltDirection = Vector3_7,
-            BallId = v320,
-            MoveDirection = lookVector5,
-            Key = Random,
-            From = "Client",
-            LookVector = LookVector_4,
-            Timestamp = Timestamp,
-            ClientCanRunSpecial = false,
-            CustomClient = {},
-          })
-        end)
-        if v308.remotes.UpdateTilt then
-          pcall(function() v308.remotes.UpdateTilt:InvokeServer(Vector3_7) end)
-        end
-      end
-      if v308.state.spike and v320 ~= 0 and v319 and v308.remotes.Interact then
-        local Vector3_8 = Vector3.new(LookVector_4.X, 1, LookVector_4.Z)
-        pcall(function()
-          v308.remotes.Interact:InvokeServer({
-            Charge = 1,
-            Move = "Spike",
-            SpecialCharge = 0,
-            TiltDirection = Vector3_8,
-            LookVector = LookVector_4,
-            MoveDirection = lookVector5,
-            ClientCanRunSpecial = false,
-            From = "Client",
-            Timestamp = Timestamp,
-            BallId = v320,
-            CustomClient = {},
-          })
-        end)
-        if v308.remotes.UpdateTilt then
-          pcall(function() v308.remotes.UpdateTilt:InvokeServer(Vector3_8) end)
-        end
-      end
-      if v308.state.jump and v308.remotes.Jump then
-        v308.jumpState = not v308.jumpState
-        pcall(function() v308.remotes.Jump:InvokeServer(v308.jumpState) end)
-      end
-      task.wait(interval)
-    end
-  end)
-end
-function v308.stop()
-  v308.enabled = false
-  if v308.heartbeatLink then
-    v308.heartbeatLink:Disconnect()
-    v308.heartbeatLink = nil
-  end
-  v308.loopThread = nil
-  v308.state.tp = false
-  v308.state.block = false
-  v308.state.spike = false
-  v308.state.jump = false
-  v308.jumpState = false
-  v308.destroyGUI()
-end
-v323 = {
-  enabled = false,
-  connection = nil,
-  lookVector = nil,
-  direction = nil,
-  tilt = nil,
-  mode = "Nearest",
-}
-function v323.isSameTeam(p150)
-  local Team = localPlayer2.Team
-  if not Team then
-    return false
-  end
-  return p150.Team == Team
-end
-function v323.getTarget()
-  local Character_14 = localPlayer2.Character
-  if not Character_14 then
-    return nil
-  else
-    local HumanoidRootPart_3 = Character_14:FindFirstChild("HumanoidRootPart")
-    if not HumanoidRootPart_3 then
-      return nil
-    else
-      local v324 = {}
-      for index57, value62 in ipairs(players:GetPlayers()) do
-        if value62 ~= localPlayer2 and v323.isSameTeam(value62) then
-          local Character_15 = value62.Character
-          if Character_15 then
-            local HumanoidRootPart_4 = Character_15:FindFirstChild("HumanoidRootPart")
-            local Humanoid_3 = Character_15:FindFirstChildOfClass("Humanoid")
-            if HumanoidRootPart_4 and Humanoid_3 and Humanoid_3.Health > 0 then
-              table.insert(v324, HumanoidRootPart_4)
-            end
-          end
-        end
-      end
-      if #v324 == 0 then
-        return nil
-      elseif v323.mode == "Random" then
-        return v324[math.random(1, #v324)]
-      else
-        local v325 = nil
-        local MathHuge_3 = math.huge
-        for index58, value63 in ipairs(v324) do
-          local Magnitude_4 = (value63.Position - HumanoidRootPart_3.Position).Magnitude
-          if Magnitude_4 < MathHuge_3 then
-            v325 = value63
-            MathHuge_3 = Magnitude_4
-          end
-        end
-        return v325
-      end
-    end
-  end
-end
-function v323.calculateDirection()
-  local Character_16 = localPlayer2.Character
-  if not Character_16 then
-    v323.lookVector = nil
-    v323.direction = nil
-    v323.tilt = nil
-    return
-  else
-    local HumanoidRootPart_5 = Character_16:FindFirstChild("HumanoidRootPart")
-    if not HumanoidRootPart_5 then
-      v323.lookVector = nil
-      v323.direction = nil
-      v323.tilt = nil
-      return
-    else
-      local GetTarget = v323.getTarget()
-      if not GetTarget then
-        v323.lookVector = nil
-        v323.direction = nil
-        v323.tilt = nil
-        return
-      else
-        local Position_2 = HumanoidRootPart_5.Position
-        local Position_3 = GetTarget.Position
-        local Vector3_9 = Vector3.new(Position_3.X - Position_2.X, 0, Position_3.Z - Position_2.Z)
-        if Vector3_9.Magnitude < 0.01 then
-          v323.lookVector = nil
-          v323.direction = nil
-          v323.tilt = nil
-          return
-        else
-          local Unit_2 = Vector3_9.Unit
-          v323.lookVector = Vector3.new(Unit_2.X, 0, Unit_2.Z)
-          v323.direction = Vector3.new(Unit_2.X, 0, Unit_2.Z)
-          v323.tilt = Vector3.new(Unit_2.X, 1, Unit_2.Z)
-          return
-        end
-      end
-    end
-  end
-end
-function v323.fire()
-  if not v323.lookVector then
-    return false
-  end
-  local f65_2 = f65()
-  if not f65_2 then
-    return false
-  end
-  pcall(function()
-    local Interact = ballService.RF.Interact
-    local Workspace = workspace
-    Interact:InvokeServer({
-      Charge = 1,
-      Move = "JumpSet",
-      SpecialCharge = 1,
-      TiltDirection = v323.tilt,
-      LookVector = v323.lookVector,
-      Direction = v323.direction,
-      MoveDirection = Vector3.new(0, 0, 0),
-      ClientCanRunSpecial = false,
-      From = "Client",
-      Timestamp = Workspace:GetServerTimeNow(),
-      BallId = f65_2,
-      CustomClient = {},
-    })
-  end)
-  return true
-end
-function v323.start()
-  if v323.connection then
-    return
-  end
-  v323.connection = runService.Heartbeat:Connect(function()
-    if v323.enabled then
-      v323.calculateDirection()
-    end
-  end)
-  f36(v323.connection)
-end
-function v323.stop()
-  if v323.connection then
-    v323.connection:Disconnect()
-    v323.connection = nil
-  end
-  v323.lookVector = nil
-  v323.direction = nil
-  v323.tilt = nil
-end
-_G.AutoSet = v323
-v329 = {
-  enabled = false,
-  connection = nil,
-  namecallOld = nil,
-  hooked = false,
-  direction = nil,
-  targetName = nil,
-  mode = "Nearest",
-}
-function v329.isSameTeam(p151)
-  local Team_2 = localPlayer2.Team
-  if not Team_2 then
-    return false
-  end
-  return p151.Team == Team_2
-end
-function v329.getTarget()
-  local Character_17 = localPlayer2.Character
-  if not Character_17 then
-    return nil
-  else
-    local HumanoidRootPart_6 = Character_17:FindFirstChild("HumanoidRootPart")
-    if not HumanoidRootPart_6 then
-      return nil
-    else
-      local v330 = {}
-      for index59, value64 in ipairs(players:GetPlayers()) do
-        if value64 ~= localPlayer2 and v329.isSameTeam(value64) then
-          local Character_18 = value64.Character
-          if Character_18 then
-            local HumanoidRootPart_7 = Character_18:FindFirstChild("HumanoidRootPart")
-            local Humanoid_4 = Character_18:FindFirstChildOfClass("Humanoid")
-            if HumanoidRootPart_7 and Humanoid_4 and Humanoid_4.Health > 0 then
-              table.insert(v330, HumanoidRootPart_7)
-            end
-          end
-        end
-      end
-      if #v330 == 0 then
-        return nil
-      elseif v329.mode == "Random" then
-        return v330[math.random(1, #v330)]
-      else
-        local v331 = nil
-        local MathHuge_4 = math.huge
-        for index60, value65 in ipairs(v330) do
-          local Magnitude_5 = (value65.Position - HumanoidRootPart_6.Position).Magnitude
-          if Magnitude_5 < MathHuge_4 then
-            MathHuge_4 = Magnitude_5
-            v331 = value65
-          end
-        end
-        return v331
-      end
-    end
-  end
-end
-function v329.calculateDirection()
-  local Character_19 = localPlayer2.Character
-  if not Character_19 then
-    v329.direction = nil
-    v329.targetName = nil
-    return
-  else
-    local HumanoidRootPart_8 = Character_19:FindFirstChild("HumanoidRootPart")
-    if not HumanoidRootPart_8 then
-      v329.direction = nil
-      v329.targetName = nil
-      return
-    else
-      local GetTarget_2 = v329.getTarget()
-      if not GetTarget_2 then
-        v329.direction = nil
-        v329.targetName = nil
-        return
-      else
-        local Position_4 = HumanoidRootPart_8.Position
-        local Position_5 = GetTarget_2.Position
-        local Vector3_10 = Vector3.new(Position_5.X - Position_4.X, 0, Position_5.Z - Position_4.Z)
-        if Vector3_10.Magnitude < 0.01 then
-          v329.direction = nil
-          v329.targetName = nil
-          return
-        end
-        v329.direction = Vector3_10.Unit
-        v329.targetName = GetTarget_2.Parent.Name
-        return
-      end
-    end
-  end
-end
-function v329.start()
-  if not ballService then
-    return
-  end
-  if v329.connection then
-    return
-  end
-  v329.connection = runService.Heartbeat:Connect(function()
-    if v329.enabled then
-      v329.calculateDirection()
-    end
-  end)
-  f36(v329.connection)
-  if v329.hooked then
-    return
-  end
-  if not (getrawmetatable and setreadonly and getnamecallmethod) then
-    return
-  else
-    local GetRawMetatable_5 = getrawmetatable(game)
-    v329.namecallOld = GetRawMetatable_5.__namecall
-    setreadonly(GetRawMetatable_5, false)
-    function GetRawMetatable_5.__namecall(p152, ...)
-      local GetNamecallMethod_6 = getnamecallmethod()
-      local v335 = ...
-      if v329.enabled and p152 == ballService.RF.Interact and GetNamecallMethod_6 == "InvokeServer" then
-        if type(v335) == "table" and v335.Move == "JumpSet" then
-          if v329.direction then
-            v335.LookVector = Vector3.new(v329.direction.X, 0, v329.direction.Z)
-            v335.TiltDirection = Vector3.new(v329.direction.X, 1, v329.direction.Z)
-            v335.MoveDirection = Vector3.new(0, 0, 0)
-          end
-        end
-        return v329.namecallOld(p152, v335)
-      end
-      return v329.namecallOld(p152, ...)
-    end
-    setreadonly(GetRawMetatable_5, true)
-    v329.hooked = true
-    return
-  end
-end
-function v329.stop()
-  if v329.connection then
-    v329.connection:Disconnect()
-    v329.connection = nil
-  end
-  v329.direction = nil
-  v329.targetName = nil
-end
-_G.AimSet = v329
-v336 = { lastCount = 0 }
-function v336.cleanName(p153)
-  return p153:gsub("^DFInt", ""):gsub("^DFFlag", ""):gsub("^FFFlag", ""):gsub("^FFlag", ""):gsub(
-    "^FInt", ""
-  ):gsub(
-    "^FString", ""
-  ):gsub(
-    "^FLog", ""
-  )
-end
-function v336.apply(p154)
-  local v337
-  if type(setfflag) ~= "function" then
-    v174:Notify("setfflag is not supported in this executor")
-    return 0
-  else
-    local v338, v339 = pcall(function() return httpService:JSONDecode(p154) end)
-    if not v338 or type(v339) ~= "table" then
-      v174:Notify("Invalid JSON")
-      return 0
-    else
-      v337 = 0
-      local count2 = 0
-      for key8, value66 in pairs(v339) do
-        local Key8 = key8
-        local Value66 = value66
-        count2 = count2 + 1
-        if count2 % 15 == 0 then
-          task.wait()
-        end
-        pcall(function()
-          local CleanName = v336.cleanName(Key8)
-          local v343
-          if type(getfflag) == "function" then
-            v343 = getfflag(CleanName)
-          end
-          if v343 ~= nil or type(getfflag) ~= "function" then
-            setfflag(CleanName, tostring(Value66))
-            v337 = v337 + 1
-          end
-        end)
-      end
-      v336.lastCount = v337
-      v174:Notify("Applied " .. v337 .. " fflag(s)")
-      return v337
-    end
-  end
-end
-function v336.example()
-  return [[
-{
-  "DFIntTaskSchedulerTargetFps": "9999",
-  "FFlagDebugGraphicsDisableDirect3D11": "True"
-}]]
 end
 local v344 = {
   active = false,
@@ -8843,7 +8216,6 @@ v546 = {}
 v546.LeftGroupBox = v545.Main:AddLeftGroupbox("Spike Settings")
 v546.CornerGroup = v545.Main:AddLeftGroupbox("Auto Corner")
 v546.CounterGroup = v545.Main:AddLeftGroupbox("Auto Counter")
-v546.FarmGroup = v545.Misc:AddLeftGroupbox("Auto Farm")
 v546.LeftGroupBox:AddToggle("maxcharge", {
   Text = "Max charge(Flutuante)",
   Tooltip = "Shows a floating RGB MAX button that toggles max spike charge",
@@ -8870,15 +8242,13 @@ do
     { "fakespike", "Fake Spike" },
     { "autocorner", "Auto Corner" },
     { "autocounter", "Auto Counter" },
-    { "autoset", "Auto Set" },
-    { "aimset", "Aim Set" },
     { "autoreceive", "Auto Receive" },
     { "maxserve", "Max Serve" },
     { "maxchargepc", "Max Charge Pc" },
   }
+  local TAGS = { autoreceive = "correcting" }
   local RISKY = {
     hitboxenable = true, redirectspike = true, newspike = true, fakespike = true,
-    autocorner = true, autoset = true, aimset = true, autoreceive = true,
   }
   local function setItem(id, v)
     if id == "maxcharge_hook" then
@@ -8931,6 +8301,7 @@ do
     v546.MacroGroup:AddToggle("macro_sel_" .. id, {
       Text = it[2],
       Risk = RISKY[id],
+      Tag = TAGS[id],
       Default = it[3] or false,
       Callback = function(value)
         value = value and true or false
@@ -9028,7 +8399,6 @@ v546.LeftGroupBox:AddLabel("Redirect Spike bind"):AddKeyPicker("redirectspikebin
   end,
 })
 v546.CornerGroup:AddToggle("autocorner", {
-  Risk = true,
   Text = "Auto Corner",
   Tooltip = "Aims to the corner sides of the enemy's goal",
   Default = false,
@@ -9116,18 +8486,6 @@ v546.LeftGroupBox:AddLabel("Max charge Pc bind"):AddKeyPicker("maxchargepcbind",
     end
   end,
 })
-v546.FarmGroup:AddToggle("autofarm", {
-  Text = "Auto Farm",
-  Tooltip = "Spike/Block/Jump/TP farm loop with its own GUI",
-  Default = false,
-  Callback = function(value111)
-    if value111 then
-      v308.start()
-    else
-      v308.stop()
-    end
-  end,
-})
 v546.LeftGroupBox:AddToggle("fakespike", {
   Risk = true,
   Text = "Fake Spike",
@@ -9173,7 +8531,6 @@ v546.CounterGroup:AddSlider("autocounterdelay", {
   Callback = function(value117) v395.state.delay = value117 end,
 })
 v546.CounterGroup:AddToggle("autocounterjump", {
-  Risk = true,
   Text = "Counter Auto Jump",
   Tooltip = "Jump before the counter, the block hitbox dies the moment you land",
   Default = true,
@@ -9189,64 +8546,6 @@ v546.CounterGroup:AddLabel("Auto Counter bind"):AddKeyPicker("autocounterbind", 
       autocounter:SetValue(not autocounter.Value)
     end
   end,
-})
-v546.AutoSetGroup = v545.Main:AddLeftGroupbox("Auto Set")
-v546.AutoSetGroup:AddToggle("autoset", {
-  Risk = true,
-  Text = "Auto Set",
-  Tooltip = "Aims and fires a set at the target",
-  Default = false,
-  Callback = function(value119)
-    v323.enabled = value119
-    if value119 then
-      v323.start()
-    else
-      v323.stop()
-    end
-  end,
-})
-v546.AutoSetGroup:AddDropdown("autosettarget", {
-  Values = { "Nearest", "Random" },
-  Default = "Nearest",
-  Text = "Target Mode",
-  Callback = function(value120) v323.mode = value120 end,
-})
-v546.AutoSetGroup:AddLabel("Set keybind"):AddKeyPicker("autosetfirebind", {
-  Default = "F",
-  Mode = "Press",
-  Text = "Set",
-  NoUI = false,
-  Callback = function()
-    if not v323.enabled then
-      return
-    end
-    if v323.fire() then
-      v174:Notify("Set fired")
-    else
-      v174:Notify("No target or no ball")
-    end
-  end,
-})
-v546.AimSetGroup = v545.Main:AddLeftGroupbox("Aim Set")
-v546.AimSetGroup:AddToggle("aimset", {
-  Risk = true,
-  Text = "Aim Set",
-  Tooltip = "Auto-aims any JumpSet at the target",
-  Default = false,
-  Callback = function(value121)
-    v329.enabled = value121
-    if value121 then
-      v329.start()
-    else
-      v329.stop()
-    end
-  end,
-})
-v546.AimSetGroup:AddDropdown("aimsettarget", {
-  Values = { "Nearest", "Random" },
-  Default = "Nearest",
-  Text = "Target Mode",
-  Callback = function(value122) v329.mode = value122 end,
 })
 v546.HitboxGroup = v545.Main:AddRightGroupbox("Hitbox Settings")
 v546.HitboxGroup:AddToggle("hitboxenable", {
@@ -9364,7 +8663,6 @@ v546.PerfGroup:AddToggle("antilag", {
 })
 v546.MoveGroup = v545.Main:AddRightGroupbox("Movement Skills")
 v546.MoveGroup:AddToggle("desync", {
-  Risk = true,
   Text = "Desync",
   Tooltip = "Desync movement",
   Default = false,
@@ -9388,7 +8686,7 @@ v546.MoveGroup:AddLabel("Desync bind"):AddKeyPicker("desyncbind", {
   end,
 })
 v546.MoveGroup:AddToggle("autoreceive", {
-  Risk = true,
+  Tag = "correcting",
   Text = "Auto Receive",
   Tooltip = "Auto receive the ball when grounded and in range",
   Default = false,
@@ -9810,12 +9108,6 @@ v546.VisualScoreGroup:AddToggle("randomeffect", {
   Callback = function(value149) v238.EffectEnabled = value149 end,
 })
 v546.VisualProtectGroup = v545.Visuals:AddRightGroupbox("Protection")
-v546.VisualProtectGroup:AddToggle("protect", {
-  Text = "Putinha Protection",
-  Tooltip = "Shows \"Putinha Protection\" as your name. Turn off to disable it",
-  Default = true,
-  Callback = function(value150) f49(value150) end,
-})
 v546.VisualProtectGroup:AddToggle("tshanimation", {
   Text = "TSH Animation",
   Tooltip = "PowerSpike + SpecialChargeSpikeVFX on spike",
@@ -11362,7 +10654,7 @@ end)()
 v546.HubGroup = v545.Visuals:AddLeftGroupbox("Putinha Effects")
 v546.HubGroup:AddToggle("hubvisual", {
   Text = "Hub Visual",
-  Tooltip = "Desliga todas as outras funcoes (inclusive Putinha Protection) e abre o hub Putinha Effects",
+  Tooltip = "Desliga todas as outras funcoes e abre o hub Putinha Effects",
   Default = false,
   Callback = function(value)
     local H = v546.Hub
@@ -11396,34 +10688,319 @@ v546.HubGroup:AddSlider("hubsize", {
 })
 v546.HubGroup:AddLabel("Ao ligar, as outras funcoes sao desligadas.")
 do local L = _G.PUTINHA.Loader; if L then pcall(L.step, 4, "Efeitos, jerseys e cards prontos...") end end
-v546.MiscFFlagsGroup = v545.Misc:AddLeftGroupbox("FFlags Applier")
-v546.MiscFFlagsGroup:AddTextBox("fflagsbox", {
-  Text = "Fflags JSON (risky)",
-  Placeholder = '{ "DFIntTaskSchedulerTargetFps": "9999" }',
-  Height = 170,
-  Default = "",
-})
-v546.MiscFFlagsGroup:AddButton({
-  Text = "Apply FFlags",
-  Func = function()
-    local GetValue = options.fflagsbox:GetValue()
-    if GetValue == "" then
-      v174:Notify("Paste some JSON first")
-      return
+do
+  -- Auto Farm: roda o script de farm (TP / BALL / SPIKE / JUMP + painel "level").
+  -- Otimizado: bola em cache (sem varrer o workspace a cada frame), sem closures por tick.
+  local P = _G.PUTINHA
+  local Players = game:GetService("Players")
+  local RS = game:GetService("ReplicatedStorage")
+  local RunService = game:GetService("RunService")
+  local player = Players.LocalPlayer
+  local F = { token = nil, gui = nil, hb = nil, conns = {} }
+  P.AutoFarm = F
+
+  local MIN_INTERVAL = 0.02
+  local balls = {} -- [instance CLIENT_BALL_*] = true
+  local lastScan = 0
+
+  local function getRF(name)
+    local ok, rf = pcall(function()
+      return RS.Packages._Index["sleitnick_knit@1.7.0"].knit.Services.BallService.RF[name]
+    end)
+    if ok and rf then return rf end
+
+    local ok2, rf2 = pcall(function()
+      local packages = RS:FindFirstChild("Packages")
+      if not packages then return nil end
+      local index = packages:FindFirstChild("_Index")
+      if not index then return nil end
+      for _, folder in index:GetChildren() do
+        if folder.Name:find("knit") then
+          local path = folder:FindFirstChild("knit")
+          if path then
+            local svc = path:FindFirstChild("Services") and path.Services:FindFirstChild("BallService")
+            if svc then
+              local folderRF = svc:FindFirstChild("RF")
+              if folderRF then return folderRF:FindFirstChild(name) end
+            end
+          end
+        end
+      end
+      return nil
+    end)
+    return ok2 and rf2 or nil
+  end
+
+  -- part + id de uma instancia CLIENT_BALL_ (mesma logica do original)
+  local function resolve(v)
+    local part = v:IsA("BasePart") and v or v:FindFirstChildWhichIsA("BasePart", true)
+    if not part then return nil end
+    local id = v:GetAttribute("ServerId")
+      or part:GetAttribute("ServerId")
+      or v:GetAttribute("Id")
+      or part:GetAttribute("Id")
+      or tonumber(v.Name:sub(13))
+    if id then return part, id end
+    return nil
+  end
+
+  local function track(v)
+    if string.find(v.Name, "CLIENT_BALL_", 1, true) == 1 then
+      balls[v] = true
     end
-    v336.apply(GetValue)
+  end
+
+  local function fullScan()
+    lastScan = tick()
+    for _, v in workspace:GetDescendants() do track(v) end
+  end
+
+  local function getBall()
+    for v in balls do
+      if v.Parent and v:IsDescendantOf(workspace) then
+        local part, id = resolve(v)
+        if part then return part, id end
+      else
+        balls[v] = nil
+      end
+    end
+    -- sem bola em cache: varredura completa no maximo 1x por segundo
+    if tick() - lastScan > 1 then
+      fullScan()
+      return getBall()
+    end
+    return nil, 0
+  end
+
+  local function getHRP()
+    local c = player.Character
+    return c and c:FindFirstChild("HumanoidRootPart")
+  end
+
+  local function setCF(hrp, cf) hrp.CFrame = cf end
+
+  function F.stop()
+    F.token = nil
+    if F.hb then
+      pcall(function() F.hb:Disconnect() end)
+      F.hb = nil
+    end
+    for _, c in ipairs(F.conns) do pcall(function() c:Disconnect() end) end
+    F.conns = {}
+    table.clear(balls)
+    if F.gui then
+      pcall(function() F.gui:Destroy() end)
+      F.gui = nil
+    end
+  end
+
+  function F.start()
+    if F.token then return end
+    local token = {}
+    F.token = token
+
+    local CreateHitbox = getRF("CreateHitbox")
+    local Interact = getRF("Interact")
+    local Jump = getRF("Jump")
+    local UpdateTilt = getRF("UpdateTilt")
+
+    print("[INIT] CreateHitbox:", CreateHitbox and "FOUND" or "MISSING")
+    print("[INIT] Interact:", Interact and "FOUND" or "MISSING")
+    print("[INIT] Jump:", Jump and "FOUND" or "MISSING")
+    print("[INIT] UpdateTilt:", UpdateTilt and "FOUND" or "MISSING")
+
+    -- cache da bola: 1 varredura agora, depois so eventos
+    table.clear(balls)
+    fullScan()
+    F.conns = {
+      workspace.DescendantAdded:Connect(track),
+      workspace.DescendantRemoving:Connect(function(v) balls[v] = nil end),
+    }
+
+    local sg = Instance.new("ScreenGui")
+    sg.Name = "level"
+    sg.ResetOnSpawn = false
+    sg.Parent = player:WaitForChild("PlayerGui")
+    F.gui = sg
+    pcall(function() P.TrackGui(sg) end)
+
+    local f = Instance.new("Frame")
+    f.Size = UDim2.new(0, 150, 0, 175)
+    f.Position = UDim2.new(0.05, 0, 0.3, 0)
+    f.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    f.BorderSizePixel = 0
+    f.Active = true
+    f.Draggable = true
+    f.Parent = sg
+
+    local function mkTog(y, txt)
+      local b = Instance.new("TextButton")
+      b.Size = UDim2.new(0, 65, 0, 24)
+      b.Position = UDim2.new(0, 8, 0, y)
+      b.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
+      b.Text = txt .. " OFF"
+      b.TextColor3 = Color3.new(1, 1, 1)
+      b.TextSize = 12
+      b.Font = Enum.Font.SourceSansBold
+      b.Parent = f
+      local on = false
+      b.MouseButton1Click:Connect(function()
+        on = not on
+        b.Text = txt .. " " .. (on and "ON" or "OFF")
+        b.BackgroundColor3 = on and Color3.fromRGB(0, 140, 0) or Color3.fromRGB(55, 55, 55)
+      end)
+      return function() return on end
+    end
+
+    local tpOn = mkTog(8, "TP")
+    local blkOn = mkTog(36, "BALL")
+    local spikeOn = mkTog(64, "SPIKE")
+    local jumpOn = mkTog(92, "JUMP")
+
+    local tb = Instance.new("TextBox")
+    tb.Size = UDim2.new(0, 134, 0, 24)
+    tb.Position = UDim2.new(0, 8, 0, 122)
+    tb.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    tb.Text = "0.05"
+    tb.PlaceholderText = "interval"
+    tb.TextColor3 = Color3.new(1, 1, 1)
+    tb.TextSize = 13
+    tb.Font = Enum.Font.SourceSans
+    tb.ClearTextOnFocus = false
+    tb.Parent = f
+
+    local jumpState = false
+    local lastPrint = 0
+    local function say(...)
+      if tick() - lastPrint > 1 then
+        print(...)
+        lastPrint = tick()
+      end
+    end
+
+    -- TP a cada frame (so trabalha com TP ligado; sem closure por frame)
+    F.hb = RunService.Heartbeat:Connect(function()
+      if F.token ~= token or not tpOn() then return end
+      local ball = getBall()
+      local hrp = getHRP()
+      if ball and hrp then
+        pcall(setCF, hrp, ball.CFrame)
+      end
+    end)
+
+    -- Block / Spike / Jump loop
+    task.spawn(function()
+      while F.token == token do
+        local waitT = math.max(tonumber(tb.Text) or 0.05, MIN_INTERVAL)
+
+        local doBlock, doSpike, doJump = blkOn(), spikeOn(), jumpOn()
+        if doBlock or doSpike or doJump then
+          local ball, bid = getBall()
+          local hrp = getHRP()
+
+          local cam = workspace.CurrentCamera
+          local look = cam and cam.CFrame.LookVector or Vector3.new(0, 0, -1)
+          local move = hrp and hrp.CFrame.LookVector or Vector3.zero
+          local okT, t = pcall(workspace.GetServerTimeNow, workspace)
+          local ts = (okT and type(t) == "number") and t or tick()
+
+          -- BLOCK
+          if doBlock then
+            if bid == 0 or not ball then
+              say("[BLOCK] No BID / ball found")
+            elseif not CreateHitbox or not Interact then
+              say("[BLOCK] Missing remote(s)")
+            else
+              say("[BLOCK] Using BallId:", bid)
+              local tilt = Vector3.new(0, 1, 0)
+              local key = "Block" .. math.random(1000000, 9999999)
+
+              pcall(CreateHitbox.InvokeServer, CreateHitbox, {
+                BallId = bid,
+                Charge = 1,
+                Key = key,
+                ClientTimestamp = ts,
+                Move = "Block",
+              })
+
+              pcall(Interact.InvokeServer, Interact, {
+                Charge = 1,
+                Move = "Block",
+                SpecialCharge = 0,
+                TiltDirection = tilt,
+                BallId = bid,
+                MoveDirection = move,
+                Key = key,
+                From = "Client",
+                LookVector = look,
+                Timestamp = ts,
+                ClientCanRunSpecial = false,
+                CustomClient = {},
+              })
+
+              if UpdateTilt then
+                pcall(UpdateTilt.InvokeServer, UpdateTilt, tilt)
+              end
+            end
+          end
+
+          -- SPIKE
+          if doSpike then
+            if bid == 0 or not ball then
+              say("[SPIKE] No BID / ball found")
+            elseif not Interact then
+              say("[SPIKE] Missing Interact remote")
+            else
+              say("[SPIKE] Using BallId:", bid)
+              local realTilt = Vector3.new(look.X, 1, look.Z)
+
+              pcall(Interact.InvokeServer, Interact, {
+                Charge = 1,
+                Move = "Spike",
+                SpecialCharge = 0,
+                TiltDirection = realTilt,
+                LookVector = look,
+                MoveDirection = move,
+                ClientCanRunSpecial = false,
+                From = "Client",
+                Timestamp = ts,
+                BallId = bid,
+                CustomClient = {},
+              })
+
+              if UpdateTilt then
+                pcall(UpdateTilt.InvokeServer, UpdateTilt, realTilt)
+              end
+            end
+          end
+
+          -- JUMP
+          if doJump and Jump then
+            jumpState = not jumpState
+            pcall(Jump.InvokeServer, Jump, jumpState)
+          end
+        end
+
+        task.wait(waitT)
+      end
+    end)
+  end
+
+  table.insert(P.UnloadHooks, F.stop)
+end
+v546.FarmGroup = v545.Misc:AddLeftGroupbox("Auto Farm")
+v546.FarmGroup:AddToggle("autofarm", {
+  Risk = true,
+  Text = "Auto Farm",
+  Tooltip = "Abre o painel do farm (TP / BALL / SPIKE / JUMP) e roda o loop. Desligar fecha tudo",
+  Default = false,
+  Callback = function(value)
+    if value then
+      _G.PUTINHA.AutoFarm.start()
+    else
+      _G.PUTINHA.AutoFarm.stop()
+    end
   end,
-})
-v546.MiscFFlagsGroup:AddButton({
-  Text = "Load Example",
-  Func = function()
-    options.fflagsbox:SetValue(v336.example())
-    v174:Notify("Example loaded")
-  end,
-})
-v546.MiscFFlagsGroup:AddButton({
-  Text = "Clear",
-  Func = function() options.fflagsbox:SetValue("") end,
 })
 v546.MiscStyleGroup = v545.Misc:AddLeftGroupbox("Auto Style Spin")
 v546.MiscStyleGroup:AddToggle("autostyle", {
@@ -11501,146 +11078,7 @@ v546.MiscAbilityGroup:AddDropdown("abilitylist", {
     v216 = { value174 }
   end,
 })
-v546.MiscShopGroup = v545.Misc:AddRightGroupbox("Shop")
-v546.MiscShopGroup:AddButton({
-  Text = "Buy Emote",
-  Func = function()
-    local RF_4 = replicatedStorage.Packages._Index["sleitnick_knit@1.7.0"].knit.Services.PackService.RF
-    if RF_4 then
-      local Open = RF_4:FindFirstChild("Open")
-      if Open then
-        Open:InvokeServer("Emote1")
-      end
-    end
-  end,
-})
-v546.MiscShopGroup:AddButton({
-  Text = "Buy Effect",
-  Func = function()
-    local RF_5 = replicatedStorage.Packages._Index["sleitnick_knit@1.7.0"].knit.Services.PackService.RF
-    if RF_5 then
-      local Open_2 = RF_5:FindFirstChild("Open")
-      if Open_2 then
-        Open_2:InvokeServer("ScoreEffect1")
-      end
-    end
-  end,
-})
-v546.MiscShopGroup:AddButton({
-  Text = "Buy Extreme Ball",
-  Func = function()
-    local RF_6 = replicatedStorage.Packages._Index["sleitnick_knit@1.7.0"].knit.Services.PackService.RF
-    if RF_6 then
-      local Open_3 = RF_6:FindFirstChild("Open")
-      if Open_3 then
-        Open_3:InvokeServer("Extreme")
-      end
-    end
-  end,
-})
-v546.MiscShopGroup:AddButton({
-  Text = "Buy Medium Ball",
-  Func = function()
-    local RF_7 = replicatedStorage.Packages._Index["sleitnick_knit@1.7.0"].knit.Services.PackService.RF
-    if RF_7 then
-      local Open_4 = RF_7:FindFirstChild("Open")
-      if Open_4 then
-        Open_4:InvokeServer("Medium")
-      end
-    end
-  end,
-})
-v546.MiscShopGroup:AddButton({
-  Text = "Buy Basic Ball",
-  Func = function()
-    local RF_8 = replicatedStorage.Packages._Index["sleitnick_knit@1.7.0"].knit.Services.PackService.RF
-    if RF_8 then
-      local Open_5 = RF_8:FindFirstChild("Open")
-      if Open_5 then
-        Open_5:InvokeServer("Basic")
-      end
-    end
-  end,
-})
-v546.MiscClaimGroup = v545.Misc:AddRightGroupbox("Claim Rewards")
-v546.MiscClaimGroup:AddButton({
-  Text = "Claim Level Rewards",
-  Func = function()
-    local LevelService = replicatedStorage.Packages._Index["sleitnick_knit@1.7.0"].knit.Services.LevelService
-    if LevelService then
-      local RF_9 = LevelService:FindFirstChild("RF")
-      if RF_9 then
-        local ClaimLevelRewards = RF_9:FindFirstChild("ClaimLevelRewards")
-        if ClaimLevelRewards then
-          ClaimLevelRewards:InvokeServer()
-        end
-      end
-    end
-  end,
-})
-v546.MiscClaimGroup:AddButton({
-  Text = "Claim Quest Rewards",
-  Func = function()
-    local QuestService = replicatedStorage.Packages._Index["sleitnick_knit@1.7.0"].knit.Services.QuestService
-    if QuestService then
-      local RF_10 = QuestService:FindFirstChild("RF")
-      if RF_10 then
-        local ClaimAll = RF_10:FindFirstChild("ClaimAll")
-        if ClaimAll then
-          ClaimAll:InvokeServer(true)
-        end
-      end
-    end
-  end,
-})
 do
-  v546.MiscClaimGroup:AddButton({
-    Text = "Redeem All Codes",
-    Func = function()
-      local function f131()
-        local v553, v554 = pcall(function()
-          return httpGet("https://beebom.com/haikyuu-legends-codes/")
-        end)
-        if not v553 or not v554 then
-          return {}
-        else
-          local v555 = {}
-          local v556 = {}
-          for match in string.gmatch(v554, [[
-[^
-]+]]) do
-            if string.find(match, "(NEW)") then
-              local StringMatch_2 = string.match(match, "(%u+[%u%d_]+)")
-              if StringMatch_2 and not v556[StringMatch_2] then
-                v556[StringMatch_2] = true
-                table.insert(v555, StringMatch_2)
-              end
-            end
-            if #v555 >= 3 then
-              break
-            end
-          end
-          return v555
-        end
-      end
-      local f131_2 = f131()
-      if #f131_2 > 0 then
-        for key23, value175 in pairs(f131_2) do
-          local CodeService = replicatedStorage.Packages._Index["sleitnick_knit@1.7.0"].knit.Services.CodeService
-          if CodeService then
-            local RF_11 = CodeService:FindFirstChild("RF")
-            if RF_11 then
-              local Redeem = RF_11:FindFirstChild("Redeem")
-              if Redeem then
-                Redeem:InvokeServer(value175)
-              end
-            end
-          end
-          task.wait(0.01)
-        end
-      end
-    end,
-  })
   v546.GameJoinGroup = v545.GameJoin:AddLeftGroupbox("Game Modes")
   for index90, value176 in ipairs({
     { "Chaos Mode", "ChaosMode" }, { "1v1 Mini Map", "OnesMini" }, { "2v2 Ranked", "Twos" },
@@ -12089,7 +11527,7 @@ do
 end
 do
   do local L = _G.PUTINHA.Loader; if L then pcall(L.step, 5, "Finalizando menu...") end end
-  for _, k in ipairs({ "share_send", "share_see", "ballmarker", "fav_effects", "fav_random_effects", "fav_cards", "fav_random_cards", "effectselect", "effectselectsearch", "scoreeffect", "randomeffect", "protect", "tshanimation", "hidarianimation", "kazanabluejump", "kazanawhitejump", "share_send", "share_see", "cardselect", "cardselectsearch", "playercard", "randomcard", "ballskinselect", "ballskinselectsearch", "autoapplyball", "randomball", "jerseyselect", "jerseyselectsearch", "autoapplyjersey", "hubvisual", "hubsize", "item_arrow" }) do
+  for _, k in ipairs({ "share_send", "share_see", "ballmarker", "fav_effects", "fav_random_effects", "fav_cards", "fav_random_cards", "effectselect", "effectselectsearch", "scoreeffect", "randomeffect", "tshanimation", "hidarianimation", "kazanabluejump", "kazanawhitejump", "share_send", "share_see", "cardselect", "cardselectsearch", "playercard", "randomcard", "ballskinselect", "ballskinselectsearch", "autoapplyball", "randomball", "jerseyselect", "jerseyselectsearch", "autoapplyjersey", "hubvisual", "hubsize", "item_arrow" }) do
     v174.AutosaveSkip[k] = true
   end
   for _, k in ipairs({ "characterlines", "linethickness", "linecolor", "hubvisual", "hubsize", "customprotect", "customprotectname", "customprotecttitle", "abilityesp", "abilityesp_barwidth", "abilityesp_barheight", "abilityesp_namesize", "PutinhaTheme", "PutinhaTransparency", "NotificationSide", "DPIDropdown", "UICornerSlider", "KeybindMenuOpen", "MenuKeybind" }) do
@@ -12402,7 +11840,7 @@ do
     local LAYOUT = {
       Main = {
         left = { "Spike Settings", "Auto Corner", "Auto Counter" },
-        right = { "Auto Set", "Aim Set", "Max Serve", "Hitbox Settings" },
+        right = { "Max Serve", "Hitbox Settings" },
       },
       Character = {
         left = { "Attributes", "Air Movement" },
@@ -12417,8 +11855,8 @@ do
         right = { "Ball Changer", "Jersey Changer" },
       },
       Misc = {
-        left = { "Auto Farm", "Auto Style Spin", "Auto Ability Spin", "FFlags Applier" },
-        right = { "Claim Rewards", "Shop", "Performance", "Data" },
+        left = { "Auto Farm", "Auto Style Spin", "Auto Ability Spin" },
+        right = { "Performance", "Data" },
       },
       GameJoin = {
         left = { "Game Modes" },
