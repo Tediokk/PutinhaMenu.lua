@@ -8316,6 +8316,16 @@ do
   -- Para registrar uma nova atualizacao: adicione uma entrada NO TOPO desta lista.
   -- Tipos: "+" adicionado, "~" corrigido, "-" removido, "*" alterado.
   local CHANGELOG = {
+    { v = "v1.8", date = "12/12/2026", title = "Auto Farm novo e limpeza", items = {
+      { "+", "Novo Auto Farm na aba Misc (tag risk): abre um painel com TP, BALL, SPIKE, JUMP e intervalo. Desligar o toggle fecha o painel e para o loop." },
+      { "*", "Auto Farm otimizado: a bola agora fica em cache em vez de varrer o workspace a cada frame, sem funcoes criadas a cada tick e com intervalo minimo de 0.02s." },
+      { "+", "Nova tag correcting no Auto Receive." },
+      { "-", "Tag risk removida do Auto Corner, Counter Auto Jump e Desync." },
+      { "-", "Removidos o Auto Set e o Aim Set." },
+      { "-", "Removido o Putinha Protection do grupo Protection (TSH Animation, Hidari Animation e Kazana Jump continuam)." },
+      { "-", "Removidos o FFlags Applier, o Shop e o Claim Rewards (inclui o Redeem All Codes)." },
+      { "-", "Removido o Auto Farm antigo." },
+    } },
     { v = "v1.7", date = "08/12/2026", title = "Anti Pull Effects", items = {
       { "*", "Anti Pull Effects: protecao de fisica melhorada, agora segura o efeito mesmo quando ele reativa ou troca os valores depois." },
       { "~", "Time Stopper nao sobrescreve mais a fisica protegida do personagem." },
