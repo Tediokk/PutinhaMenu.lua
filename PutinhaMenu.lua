@@ -1,16 +1,33 @@
-do local ok,s=pcall(function() return game:HttpGet("https://raw.githubusercontent.com/Tediokk/PutinhaMenu.lua/main/status.txt?t="..os.time()) end) if ok and type(s)=="string" and s:lower():match("^%s*off") then game:GetService("Players").LocalPlayer:Kick("Script em manutenção. Volte mais tarde!") return end end
+-- TRECHO SUBSTITUÍDO: checagem de status encapsulada
+do
+  local Players = game:GetService("Players")
+  local url = "https://raw.githubusercontent.com/Tediokk/PutinhaMenu.lua/main/status.txt?t=" .. os.time()
+  local ok, body = pcall(function() return game:HttpGet(url, true) end)
+  if ok and type(body) == "string" and body:lower():match("^%s*off") then
+    Players.LocalPlayer:Kick("Script em manutenção. Volte mais tarde!")
+    return
+  end
+end
 -- PutinhaMenu
 _G.PUTINHA = _G.PUTINHA or {}
+-- TRECHO SUBSTITUÍDO: sistema de hide reforçado para Volleyball Legends
 do
   local P = _G.PUTINHA
-  local list, seen, prior, ours, conns = {}, {}, {}, {}, {}
+  local list, seen, prior, ours, conns, parents = {}, {}, {}, {}, {}, {}
   local hidden = false
   P.Session = nil
   P.Hidden = false
+
+  local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+
   local function alive(g)
     local ok, par = pcall(function() return g.Parent end)
-    return ok and par ~= nil
+    if not ok then return false end
+    if par ~= nil then return true end
+    -- desanexado por nos (hide) ainda conta como vivo
+    return hidden and parents[g] ~= nil and parents[g].Parent ~= nil
   end
+
   local function hook(g)
     if conns[g] then return end
     conns[g] = g:GetPropertyChangedSignal("Enabled"):Connect(function()
@@ -26,34 +43,54 @@ do
       end
     end)
   end
+
+  -- NOVO: em vez de só desligar, desanexa do PlayerGui
   local function hideOne(g)
-    if g.Enabled then
-      prior[g] = true
-      ours[g] = true
-      g.Enabled = false
-    else
-      prior[g] = prior[g] or false
+    if not g:IsA("ScreenGui") and not g:IsA("LayerCollector") then
+      -- fallback para outros Guis
+      if g.Enabled then
+        prior[g] = true
+        ours[g] = true
+        g.Enabled = false
+      end
+      hook(g)
+      return
     end
+
+    if not parents[g] then parents[g] = g.Parent end
+    if g.Enabled then prior[g] = true end
+
+    pcall(function()
+      if g.Parent == playerGui then
+        g.Parent = nil            -- remove do PlayerGui, sem Destroy
+      end
+      g.Enabled = false
+    end)
+
     hook(g)
   end
+
   function P.TrackGui(g)
     if typeof(g) ~= "Instance" or seen[g] then return g end
     seen[g] = true
     list[#list + 1] = g
+    parents[g] = g.Parent
     if hidden then pcall(hideOne, g) end
     return g
   end
+
   function P.SetHidden(state)
     state = state and true or false
     if state == hidden then return end
     hidden = state
     P.Hidden = state
+
     for i = #list, 1, -1 do
       local g = list[i]
       if not alive(g) then
         table.remove(list, i)
         seen[g] = nil
-        prior[g], ours[g] = nil, nil
+        prior[g], ours[g], parents[g] = nil, nil, nil
         if conns[g] then pcall(function() conns[g]:Disconnect() end) conns[g] = nil end
       elseif state then
         pcall(hideOne, g)
@@ -61,11 +98,20 @@ do
         if conns[g] then pcall(function() conns[g]:Disconnect() end) conns[g] = nil end
         local want = prior[g]
         prior[g], ours[g] = nil, nil
+        -- RESTAURA parent original
+        pcall(function()
+          if g.Parent == nil and parents[g] then
+            g.Parent = parents[g]
+          end
+        end)
         if want ~= nil then pcall(function() g.Enabled = want end) end
       end
     end
   end
+
   function P.ToggleHidden() P.SetHidden(not hidden) end
+
+  -- NOVO: toggle via tecla que também não gera GUI residual
   function P.SetGuiEnabled(g, v)
     v = v and true or false
     if hidden and seen[g] then
@@ -74,12 +120,42 @@ do
     end
     g.Enabled = v
   end
+
   function P.DestroyAllGuis()
     hidden = false
     P.Hidden = false
     for _, c in pairs(conns) do pcall(function() c:Disconnect() end) end
     for _, g in ipairs(list) do pcall(function() g:Destroy() end) end
-    list, seen, prior, ours, conns = {}, {}, {}, {}, {}
+    list, seen, prior, ours, conns, parents = {}, {}, {}, {}, {}, {}
+  end
+end
+do
+  local P = _G.PUTINHA
+  local Players = game:GetService("Players")
+  local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+  function P.RandName(n)
+    n = n or math.random(8, 14)
+    local t = table.create(n)
+    for i = 1, n do
+      local k = math.random(1, #chars)
+      t[i] = chars:sub(k, k)
+    end
+    return table.concat(t)
+  end
+  P.BallTag = P.BallTag or P.RandName()
+  -- gethui -> CoreGui -> PlayerGui (so os GUIs nao geram ChildAdded/Removed no PlayerGui)
+  function P.SafeParent(g)
+    if type(gethui) == "function" then
+      local ok, h = pcall(gethui)
+      if ok and typeof(h) == "Instance" then
+        pcall(function() g.Parent = h end)
+        if g.Parent == h then return g end
+      end
+    end
+    pcall(function() g.Parent = game:GetService("CoreGui") end)
+    if g.Parent ~= nil then return g end
+    g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+    return g
   end
 end
 do
@@ -677,12 +753,12 @@ do
   function P.FloatButton(opts)
     local self, conns = {}, {}
     local gui = Instance.new("ScreenGui")
-    gui.Name = opts.name
+    gui.Name = P.RandName()
     gui.ResetOnSpawn = false
     gui.IgnoreGuiInset = true
     gui.DisplayOrder = opts.order or 9998
     gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+    P.SafeParent(gui)
     pcall(function() P.TrackGui(gui) end)
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.fromOffset(84, 48)
@@ -1203,11 +1279,11 @@ do
   local function ensureNoteGui()
     if noteGui and noteGui.Parent then return end
     noteGui = Instance.new("ScreenGui")
-    noteGui.Name = "PutinhaAbilityNotes"
+    noteGui.Name = _G.PUTINHA.RandName()
     noteGui.ResetOnSpawn = false
     noteGui.IgnoreGuiInset = true
     noteGui.DisplayOrder = 9998
-    noteGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+    _G.PUTINHA.SafeParent(noteGui)
     pcall(function() _G.PUTINHA.TrackGui(noteGui) end)
     noteHolder = Instance.new("Frame")
     noteHolder.BackgroundTransparency = 1
@@ -1301,7 +1377,7 @@ do
     local adornee = char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Head")
     if not adornee then return nil end
     local gui = Instance.new("BillboardGui")
-    gui.Name = "PutinhaAbilityEsp"
+    gui.Name = _G.PUTINHA.RandName()
     gui.Adornee = adornee
     gui.AlwaysOnTop = true
     gui.Size = UDim2.fromOffset(70, 90)
@@ -3739,7 +3815,7 @@ local Color3_2 = Color3.fromRGB(0, 0, 255)
 local function f37()
   for index24, value31 in ipairs(workspaceService:GetChildren()) do
     if value31:IsA("Model") and value31.Name:match("^CLIENT_BALL_%d+$") then
-      local putinhaBALL = value31:FindFirstChild("PutinhaMenu.BALL")
+      local putinhaBALL = value31:FindFirstChild((_G.PUTINHA and _G.PUTINHA.BallTag or "Part"))
       if putinhaBALL then
         putinhaBALL:Destroy()
       end
@@ -3762,12 +3838,12 @@ local function f39(p116)
   end
   for index26, value33 in ipairs(workspaceService:GetChildren()) do
     if value33:IsA("Model") and value33.Name:match("^CLIENT_BALL_%d+$") then
-      local putinhaBALL2 = value33:FindFirstChild("PutinhaMenu.BALL")
+      local putinhaBALL2 = value33:FindFirstChild((_G.PUTINHA and _G.PUTINHA.BallTag or "Part"))
       if not putinhaBALL2 then
         local f38_2 = f38(value33)
         if f38_2 then
           local Part = Instance.new("Part")
-          Part.Name = "PutinhaMenu.BALL"
+          Part.Name = (_G.PUTINHA and _G.PUTINHA.BallTag or "Part")
           Part.Shape = Enum.PartType.Ball
           Part.Size = Vector3.new(2, 2, 2) * p116
           Part.CFrame = f38_2.CFrame
@@ -3793,7 +3869,7 @@ do
     end
     for index27, value34 in ipairs(workspaceService:GetChildren()) do
       if value34:IsA("Model") and value34.Name:match("^CLIENT_BALL_%d+$") then
-        local putinhaBALL4 = value34:FindFirstChild("PutinhaMenu.BALL")
+        local putinhaBALL4 = value34:FindFirstChild((_G.PUTINHA and _G.PUTINHA.BallTag or "Part"))
         local f38_3 = f38(value34)
         if putinhaBALL4 and f38_3 then
           putinhaBALL4.CFrame = f38_3.CFrame
@@ -5045,6 +5121,7 @@ do
       end
       return namecall(p138, ...)
     end
+    if newcclosure then pcall(function() GetRawMetatable.__namecall = newcclosure(GetRawMetatable.__namecall) end) end
     setreadonly(GetRawMetatable, true)
   end
   v210 = f60()
@@ -5109,6 +5186,7 @@ local function f64()
       end
       return namecall2(p139, ...)
     end
+    if newcclosure then pcall(function() GetRawMetatable_2.__namecall = newcclosure(GetRawMetatable_2.__namecall) end) end
     setreadonly(GetRawMetatable_2, true)
     v183 = true
     return
@@ -5164,6 +5242,7 @@ local function f67()
       end
       return namecall3(p140, ...)
     end
+    if newcclosure then pcall(function() GetRawMetatable_3.__namecall = newcclosure(GetRawMetatable_3.__namecall) end) end
     setreadonly(GetRawMetatable_3, true)
     v185 = true
     return
@@ -5420,6 +5499,7 @@ do
         end
         return namecall4(p144, unpack(v302))
       end
+      if newcclosure then pcall(function() GetRawMetatable_4.__namecall = newcclosure(GetRawMetatable_4.__namecall) end) end
       setreadonly(GetRawMetatable_4, true)
       v255.aimed = true
       return
@@ -5457,6 +5537,7 @@ local function f70()
     end
     return namecall5(p145, ...)
   end
+  if newcclosure then pcall(function() v304.__namecall = newcclosure(v304.__namecall) end) end
   setreadonly(v304, true)
   v187 = true
 end
@@ -5649,6 +5730,7 @@ function v362.install()
       end
       return namecall6(p159, unpack(v364))
     end
+    if newcclosure then pcall(function() GetRawMetatable_6.__namecall = newcclosure(GetRawMetatable_6.__namecall) end) end
     setreadonly(GetRawMetatable_6, true)
     v362.hooked = true
     return
@@ -6433,6 +6515,7 @@ local function f101()
     end
     return namecall7(p176, ...)
   end
+  if newcclosure then pcall(function() v406.__namecall = newcclosure(v406.__namecall) end) end
   setreadonly(v406, true)
   v198 = true
 end
@@ -7128,6 +7211,7 @@ function v451.wear()
         end
         return namecall8(p196, unpack(v491))
       end
+      if newcclosure then pcall(function() GetRawMetatable_7.__namecall = newcclosure(GetRawMetatable_7.__namecall) end) end
       setreadonly(GetRawMetatable_7, true)
       v451.worn = true
       return
@@ -8316,6 +8400,14 @@ do
   -- Para registrar uma nova atualizacao: adicione uma entrada NO TOPO desta lista.
   -- Tipos: "+" adicionado, "~" corrigido, "-" removido, "*" alterado.
   local CHANGELOG = {
+    { v = "v1.9", date = "12/12/2026", title = "Modo invisivel reforcado", items = {
+      { "*", "Hide All reforcado: os GUIs do menu agora sao removidos do PlayerGui ao esconder e restaurados ao reexibir, sem deixar rastro de Enabled mudando." },
+      { "*", "Todos os GUIs do menu agora sao criados em local oculto (gethui/CoreGui), com PlayerGui so como ultimo recurso." },
+      { "*", "Nomes dos GUIs e da peca da bola agora sao aleatorios a cada execucao." },
+      { "*", "Hooks do jogo agora usam newcclosure para ficarem mais discretos." },
+      { "~", "Corrigido: GUI escondido nao voltava ao reexibir apos ser removido do PlayerGui." },
+      { "*", "Checagem de status do script isolada em bloco proprio." },
+    } },
     { v = "v1.8", date = "12/12/2026", title = "Auto Farm novo e limpeza", items = {
       { "+", "Novo Auto Farm na aba Misc (tag risk): abre um painel com TP, BALL, SPIKE, JUMP e intervalo. Desligar o toggle fecha o painel e para o loop." },
       { "*", "Auto Farm otimizado: a bola agora fica em cache em vez de varrer o workspace a cada frame, sem funcoes criadas a cada tick e com intervalo minimo de 0.02s." },
@@ -10828,9 +10920,9 @@ do
     }
 
     local sg = Instance.new("ScreenGui")
-    sg.Name = "level"
+    sg.Name = _G.PUTINHA.RandName()
     sg.ResetOnSpawn = false
-    sg.Parent = player:WaitForChild("PlayerGui")
+    _G.PUTINHA.SafeParent(sg)
     F.gui = sg
     pcall(function() P.TrackGui(sg) end)
 
@@ -11721,12 +11813,12 @@ do
     local LocalPlayer_2 = players.LocalPlayer
     local PUTINHA_WINDOW = _G.PUTINHA_WINDOW
     local ScreenGui_7 = Instance.new("ScreenGui")
-    ScreenGui_7.Name = "PUTINHA_Toggle"
+    ScreenGui_7.Name = _G.PUTINHA.RandName()
     ScreenGui_7.ResetOnSpawn = false
     ScreenGui_7.IgnoreGuiInset = true
     ScreenGui_7.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     ScreenGui_7.DisplayOrder = 9999
-    ScreenGui_7.Parent = LocalPlayer_2:WaitForChild("PlayerGui")
+    _G.PUTINHA.SafeParent(ScreenGui_7)
     pcall(function() _G.PUTINHA.TrackGui(ScreenGui_7) end)
     local ImageButton = Instance.new("ImageButton")
     ImageButton.Size = UDim2.new(0, 55, 0, 55)
